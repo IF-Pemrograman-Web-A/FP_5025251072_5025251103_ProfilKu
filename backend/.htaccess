@@ -1,0 +1,8 @@
+# backend/.htaccess agar jangan pernah tampilkan file rahasia atau daftar isi folder
+Options -Indexes
+<FilesMatch "^\.|\.(sql|env|log|bak|ini)$">
+    Require all denied
+</FilesMatch>
+<Files "config.php">
+    Require all denied
+</Files>

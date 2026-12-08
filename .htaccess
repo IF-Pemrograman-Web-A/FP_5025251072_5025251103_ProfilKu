@@ -1,0 +1,5 @@
+# .htaccess di folder repo sebagai pengaman saat repo berada di dalam htdocs XAMPP
+Options -Indexes
+<FilesMatch "^\.|\.(sql|env|log|bak|ini|md)$">
+    Require all denied
+</FilesMatch>
