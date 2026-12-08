@@ -155,3 +155,12 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# ProfilKu: PHP + XAMPP
+backend/uploads/*
+!backend/uploads/.htaccess
+
+# Sistem operasi & editor
+.DS_Store
+Thumbs.db
+.vscode/
