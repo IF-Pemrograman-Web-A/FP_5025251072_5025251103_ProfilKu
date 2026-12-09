@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { useAuth } from '../lib/AuthContext.jsx'
 
 function temaAwal() {
   try {
@@ -11,6 +12,8 @@ function temaAwal() {
 
 export default function Navbar() {
   const [tema, setTema] = useState(temaAwal)
+  const { username, logout } = useAuth()
+  const navigate = useNavigate()
 
   // Setiap state "tema" berubah: pasang ke <html> dan simpan ke localStorage.
   useEffect(() => {
@@ -23,6 +26,12 @@ export default function Navbar() {
   }, [tema])
 
   const gelap = tema === 'dark'
+
+
+  async function keluar() {
+    await logout()          // hapus token di server + Local Storage
+    navigate('/login')
+  }
 
   return (
     <header>
@@ -45,7 +54,13 @@ export default function Navbar() {
           >
             {gelap ? 'Mode terang' : 'Mode gelap'}
           </button>
-          <NavLink className="btn btn-outline-primary btn-sm" to="/login">Login</NavLink>
+          {username ? (
+            <button type="button" className="btn btn-outline-primary btn-sm" onClick={keluar}>
+              Keluar ({username})
+            </button>
+          ) : (
+            <NavLink className="btn btn-outline-primary btn-sm" to="/login">Login</NavLink>
+          )}
         </div>
       </nav>
     </header>

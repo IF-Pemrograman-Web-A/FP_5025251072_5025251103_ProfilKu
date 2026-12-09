@@ -15,6 +15,11 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (path) => REPO_DI_HTDOCS + '/backend' + path,
       },
+        '/uploads': {
+        target: 'http://localhost',
+        changeOrigin: true,
+        rewrite: (path) => REPO_DI_HTDOCS + '/backend' + path,
+      },
     },
   },
 })
