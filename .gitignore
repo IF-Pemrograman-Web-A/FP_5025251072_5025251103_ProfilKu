@@ -164,3 +164,9 @@ backend/uploads/*
 .DS_Store
 Thumbs.db
 .vscode/
+#Mac
+.DS_Store
+
+# Foto yang diunggah pengguna
+backend/uploads/*
+!backend/uploads/.htaccess
