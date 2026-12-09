@@ -5,6 +5,7 @@ import Profil from './pages/Profil'
 import Tersimpan from './pages/Tersimpan'
 import Editor from './pages/Editor'
 import Login from './pages/Login'
+import RequireLogin from './components/RequireLogin'
 
 export default function App() {
   return (
@@ -16,8 +17,8 @@ export default function App() {
           <Route path="/jelajahi" element={<Jelajahi />} />
           <Route path="/u/:username" element={<Profil />} />
           <Route path="/tersimpan" element={<Tersimpan />} />
-          <Route path="/editor" element={<Editor />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/editor" element={<RequireLogin><Editor /></RequireLogin>} />
           <Route path="*" element={<h1>Halaman tidak ditemukan</h1>} />
         </Routes>
       </main>
