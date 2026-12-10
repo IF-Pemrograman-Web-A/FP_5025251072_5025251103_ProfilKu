@@ -88,3 +88,8 @@
 }
 .avatar-sm { width: 60px; height: 60px; margin-top: -30px; font-size: 18px; }
 .skill-chip { background: var(--accent-soft); color: var(--accent); border-radius: 8px; padding: 4px 10px; font-size: .85rem; font-weight: 600; }
+
+/* Statistik: grafik batang sederhana dari div (#21) */
+.bars { display: flex; align-items: flex-end; gap: 8px; height: 110px; }
+.bar-col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+.bar { width: 100%; background: var(--accent); border-radius: 6px 6px 2px 2px; min-height: 2px; }
