@@ -65,3 +65,26 @@
 .skip-link:focus {
   top: 0.5rem;
 }
+
+
+/* Tema halaman publik (dipilih pemilik di editor) */
+:root { --accent: #3236C8; --accent-soft: #ECEDFB; }
+.theme-indigo { --accent: #3236C8; --accent-soft: #ECEDFB; }
+.theme-hutan  { --accent: #1F7A55; --accent-soft: #E3F2EA; }
+.theme-senja  { --accent: #A8481A; --accent-soft: #FBEADF; }
+.theme-grafit { --accent: #2E3240; --accent-soft: #E8E9EE; }
+
+.btn-accent { background: var(--accent); color: #fff; border: 0; }
+.btn-accent:hover, .btn-accent:focus { background: var(--accent); color: #fff; filter: brightness(1.1); }
+.btn-outline-accent { border: 1.5px solid var(--accent); color: var(--accent); }
+.btn-outline-accent:hover { background: var(--accent-soft); color: var(--accent); }
+
+/* Kartu profil (halaman publik, Jelajahi) */
+.cover { height: 110px; background: var(--accent); }
+.avatar {
+  width: 92px; height: 92px; border-radius: 50%; object-fit: cover; margin-top: -46px;
+  border: 4px solid var(--bs-body-bg); background: #FBE3D2; color: #8A3A10;
+  display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 28px;
+}
+.avatar-sm { width: 60px; height: 60px; margin-top: -30px; font-size: 18px; }
+.skill-chip { background: var(--accent-soft); color: var(--accent); border-radius: 8px; padding: 4px 10px; font-size: .85rem; font-weight: 600; }
