@@ -93,7 +93,7 @@ function Profil({ username }) {
         </div>
         <p className="small mb-2" aria-live="polite">{msg}</p>
         {data.blocks.map(b => (
-          <Block key={b.id} block={b} onLinkClick={() => recordVisit(username, b.id)} />
+          <Block key={b.id} block={b} owner={data} url={url} onMessage={setMsg} onLinkClick={() => recordVisit(username, b.id)} />
         ))}
       </div>
 

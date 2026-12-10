@@ -1,7 +1,27 @@
-// components/Block.jsx - satu blok di halaman publik (#16). Tombol Ingatkan ditambah di #20.
+// components/Block.jsx - satu blok di halaman publik (#16), tombol Ingatkan untuk agenda (#20)
+import { useEffect, useState } from 'react';
 import { mediaUrl } from '../lib/api.js';
+import { addReminder, isReminded } from '../lib/reminders.js';
 
-export default function Block({ block: b, onLinkClick }) {
+export default function Block({ block: b, owner, url, onMessage, onLinkClick }) {
+  const reminderId = `${owner.username}-${b.id}`;
+  const [reminded, setReminded] = useState(false);
+  const [upcoming] = useState(() => !!b.event_at && new Date(b.event_at).getTime() > Date.now());
+
+  useEffect(() => {
+    if (b.type === 'agenda') isReminded(reminderId).then(setReminded);
+  }, [b.type, reminderId]);
+
+  async function remind() {
+    try {
+      await addReminder({ id: reminderId, title: b.title, at: b.event_at, owner: owner.display_name, url });
+      setReminded(true);
+      onMessage(`Kamu akan diingatkan 15 menit sebelum "${b.title}" (selama ProfilKu terbuka di browser).`);
+    } catch (err) {
+      onMessage(err.message);
+    }
+  }
+
   if (b.type === 'link') {
     return <a className="btn btn-accent" href={b.url} target="_blank" rel="noopener" onClick={onLinkClick}>{b.title}</a>;
   }
@@ -19,9 +39,17 @@ export default function Block({ block: b, onLinkClick }) {
       )}
       {b.type !== 'skill' && b.content && <p className="mb-2" style={{ whiteSpace: 'pre-line' }}>{b.content}</p>}
       {b.type === 'agenda' && b.event_at && (
-        <time dateTime={b.event_at} className="small fw-semibold">
-          {new Date(b.event_at).toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'short' })}
-        </time>
+        <div className="d-flex flex-wrap align-items-center gap-2">
+          <time dateTime={b.event_at} className="small fw-semibold">
+            {new Date(b.event_at).toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'short' })}
+          </time>
+          {upcoming && (
+            <button className="btn btn-sm btn-outline-accent" type="button" onClick={remind} disabled={reminded}
+              aria-label={reminded ? `Pengingat aktif untuk ${b.title}` : `Ingatkan saya tentang ${b.title}`}>
+              {reminded ? 'Aktif' : 'Ingatkan'}
+            </button>
+          )}
+        </div>
       )}
     </section>
   );
