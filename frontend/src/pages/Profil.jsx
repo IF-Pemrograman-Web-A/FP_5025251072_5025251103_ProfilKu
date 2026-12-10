@@ -1,10 +1,11 @@
-// pages/Profil.jsx - halaman publik /u/:username (#16, #19, #22). Kunjungan ditambah di #21.
+// pages/Profil.jsx - halaman publik /u/:username (#16, #19, #21, #22)
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import qrcode from 'qrcode-generator';
 import { api, ApiError, mediaUrl } from '../lib/api.js';
 import { idbGet, idbPut, idbDelete } from '../lib/idb.js';
 import { initials } from '../lib/initials.js';
+import { recordVisit } from '../lib/visits.js';
 import Block from '../components/Block.jsx';
 
 // key={username}: pindah ke profil lain = komponen baru dengan state kosong
@@ -18,8 +19,8 @@ function Profil({ username }) {
   const [error, setError] = useState(null);
   const [saved, setSaved] = useState(false);
   const [msg, setMsg] = useState('');
-  const qrRef = useRef(null);                                    // #22 elemen <dialog> QR
-  const url = new URL('/u/' + username, location.origin).href;   // #22 alamat lengkap untuk QR & Bagikan
+  const qrRef = useRef(null);
+  const url = new URL('/u/' + username, location.origin).href;
 
   useEffect(() => {
     let batal = false;
@@ -31,6 +32,7 @@ function Profil({ username }) {
         else setError('Kamu sedang offline dan profil ini belum pernah dibuka. Coba menu Tersimpan.');
       });
     idbGet('cards', username).then(c => { if (!batal) setSaved(!!c); });
+    recordVisit(username);                             // #21 catat satu kunjungan
     return () => { batal = true; };
   }, [username]);
 
@@ -41,12 +43,11 @@ function Profil({ username }) {
     return () => { document.body.classList.remove(`theme-${data.theme}`); document.title = 'ProfilKu'; };
   }, [data]);
 
-  // #22 SVG QR hanya dihitung ulang kalau url berubah
   const qrSvg = useMemo(() => {
-    const qr = qrcode(0, 'M');                         // 0 = ukuran otomatis, M = koreksi error ~15%
+    const qr = qrcode(0, 'M');
     qr.addData(url);
     qr.make();
-    return qr.createSvgTag(6, 8);                      // kotak 6 px, margin putih 8 px
+    return qr.createSvgTag(6, 8);
   }, [url]);
 
   async function toggleSave() {
@@ -60,7 +61,7 @@ function Profil({ username }) {
     setSaved(!saved);
   }
 
-  async function share() {                             // #22 progressive enhancement
+  async function share() {
     if (navigator.share) {
       try { await navigator.share({ title: `${data.display_name} di ProfilKu`, url }); } catch { /* dibatalkan */ }
     } else {
@@ -91,7 +92,9 @@ function Profil({ username }) {
           <button className="btn btn-sm btn-outline-secondary" type="button" onClick={share}>Bagikan</button>
         </div>
         <p className="small mb-2" aria-live="polite">{msg}</p>
-        {data.blocks.map(b => <Block key={b.id} block={b} />)}
+        {data.blocks.map(b => (
+          <Block key={b.id} block={b} onLinkClick={() => recordVisit(username, b.id)} />
+        ))}
       </div>
 
       <dialog ref={qrRef} aria-labelledby="qr-title">
