@@ -1,0 +1,29 @@
+# public/.htaccess - ikut tersalin ke dist/ saat build, lalu jadi .htaccess utama di htdocs hosting.
+Options -Indexes
+AddType application/manifest+json .webmanifest
+
+# File rahasia tidak boleh dibuka dari browser
+<FilesMatch "^\.|\.(sql|env|log|bak|ini)$">
+    Require all denied
+</FilesMatch>
+<Files "config.php">
+    Require all denied
+</Files>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Paksa HTTPS di hosting (kecuali localhost)
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+    RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # File/folder yang benar-benar ada (js, css, foto, api/) dilayani apa adanya
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # Semua alamat lain (/jelajahi, /u/nadia, /editor) -> index.html, lalu React Router yang memilih halaman
+    RewriteRule ^ index.html [L]
+</IfModule>
