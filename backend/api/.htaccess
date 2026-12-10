@@ -1,0 +1,10 @@
+RewriteEngine On
+
+# Teruskan header Authorization ke PHP. Di sebagian hosting (termasuk shared hosting
+# seperti InfinityFree) header ini dibuang sebelum sampai ke PHP kalau tidak ditulis.
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+# Semua request yang bukan file asli diteruskan ke index.php (front controller)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [QSA,L]
