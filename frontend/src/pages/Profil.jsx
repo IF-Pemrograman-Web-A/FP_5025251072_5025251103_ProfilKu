@@ -1,6 +1,7 @@
-// pages/Profil.jsx - halaman publik /u/:username (#16, #19). QR & Bagikan ditambah di #22, kunjungan di #21.
-import { useEffect, useState } from 'react';
+// pages/Profil.jsx - halaman publik /u/:username (#16, #19, #22). Kunjungan ditambah di #21.
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import qrcode from 'qrcode-generator';
 import { api, ApiError, mediaUrl } from '../lib/api.js';
 import { idbGet, idbPut, idbDelete } from '../lib/idb.js';
 import { initials } from '../lib/initials.js';
@@ -15,8 +16,10 @@ export default function ProfilRoute() {
 function Profil({ username }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
-  const [saved, setSaved] = useState(false);          // #19 kartu ini sudah tersimpan?
-  const [msg, setMsg] = useState('');                 // pesan untuk aria-live
+  const [saved, setSaved] = useState(false);
+  const [msg, setMsg] = useState('');
+  const qrRef = useRef(null);                                    // #22 elemen <dialog> QR
+  const url = new URL('/u/' + username, location.origin).href;   // #22 alamat lengkap untuk QR & Bagikan
 
   useEffect(() => {
     let batal = false;
@@ -27,18 +30,26 @@ function Profil({ username }) {
         if (err instanceof ApiError && err.status === 404) setError('Profil tidak ditemukan.');
         else setError('Kamu sedang offline dan profil ini belum pernah dibuka. Coba menu Tersimpan.');
       });
-    idbGet('cards', username).then(c => { if (!batal) setSaved(!!c); });   // #19
+    idbGet('cards', username).then(c => { if (!batal) setSaved(!!c); });
     return () => { batal = true; };
   }, [username]);
 
-  useEffect(() => {                                    // warna tema profil dipasang di <body>
+  useEffect(() => {
     if (!data) return;
     document.body.classList.add(`theme-${data.theme}`);
     document.title = `${data.display_name} · ProfilKu`;
     return () => { document.body.classList.remove(`theme-${data.theme}`); document.title = 'ProfilKu'; };
   }, [data]);
 
-  async function toggleSave() {                        // #19 simpan <-> hapus
+  // #22 SVG QR hanya dihitung ulang kalau url berubah
+  const qrSvg = useMemo(() => {
+    const qr = qrcode(0, 'M');                         // 0 = ukuran otomatis, M = koreksi error ~15%
+    qr.addData(url);
+    qr.make();
+    return qr.createSvgTag(6, 8);                      // kotak 6 px, margin putih 8 px
+  }, [url]);
+
+  async function toggleSave() {
     if (saved) {
       await idbDelete('cards', username);
       setMsg('Kartu dihapus dari daftar tersimpan.');
@@ -47,6 +58,15 @@ function Profil({ username }) {
       setMsg('Kartu tersimpan. Bisa dibuka di menu Tersimpan, juga saat offline.');
     }
     setSaved(!saved);
+  }
+
+  async function share() {                             // #22 progressive enhancement
+    if (navigator.share) {
+      try { await navigator.share({ title: `${data.display_name} di ProfilKu`, url }); } catch { /* dibatalkan */ }
+    } else {
+      await navigator.clipboard.writeText(url);
+      setMsg('Link profil disalin ke clipboard.');
+    }
   }
 
   if (error) return <h1 className="h4">{error}</h1>;
@@ -67,10 +87,23 @@ function Profil({ username }) {
             aria-pressed={saved} onClick={toggleSave}>
             {saved ? 'Tersimpan' : 'Simpan'}
           </button>
+          <button className="btn btn-sm btn-outline-secondary" type="button" onClick={() => qrRef.current.showModal()}>QR</button>
+          <button className="btn btn-sm btn-outline-secondary" type="button" onClick={share}>Bagikan</button>
         </div>
         <p className="small mb-2" aria-live="polite">{msg}</p>
         {data.blocks.map(b => <Block key={b.id} block={b} />)}
       </div>
+
+      <dialog ref={qrRef} aria-labelledby="qr-title">
+        <div className="p-4 text-center d-flex flex-column gap-3">
+          <h2 id="qr-title" className="h5 mb-0">Pindai untuk membuka profil</h2>
+          {/* SVG buatan library dari URL kita sendiri (bukan data pengguna), jadi aman disisipkan */}
+          <div className="bg-white p-2 rounded mx-auto" role="img" aria-label="Kode QR menuju profil ini"
+            dangerouslySetInnerHTML={{ __html: qrSvg }} />
+          <p className="small text-break mb-0">{url}</p>
+          <button className="btn btn-outline-secondary" type="button" onClick={() => qrRef.current.close()}>Tutup</button>
+        </div>
+      </dialog>
     </article>
   );
 }
