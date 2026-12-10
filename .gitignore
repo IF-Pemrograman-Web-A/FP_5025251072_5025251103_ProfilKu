@@ -156,9 +156,11 @@ vite.config.ts.timestamp-*
 .nx/workspace-data
 .nx/migrate-runs
 
-#Mac
-.DS_Store
-
-# Foto yang diunggah pengguna
+# ProfilKu: PHP + XAMPP
 backend/uploads/*
 !backend/uploads/.htaccess
+
+# Sistem operasi & editor
+.DS_Store
+Thumbs.db
+.vscode/
