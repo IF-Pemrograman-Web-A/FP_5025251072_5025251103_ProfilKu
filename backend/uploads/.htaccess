@@ -1,0 +1,4 @@
+# Folder upload hanya untuk gambar: jangan pernah menjalankan PHP di sini
+<FilesMatch "\.(php|phtml|phar)$">
+    Require all denied
+</FilesMatch>

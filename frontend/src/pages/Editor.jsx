@@ -1,9 +1,8 @@
-// pages/Editor.jsx - editor milik pemilik profil (Deborah, #7)
+// pages/Editor.jsx - editor milik pemilik profil (Deborah, #7 #8 #9)
 // Semua data editor disimpan di sini (satu sumber kebenaran), lalu dibagikan ke anak lewat props.
-// Upload (#8), blok (#10), preview (#13), dan draft (#14) ditambahkan nanti.
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api, ApiError } from '../lib/api.js';
+import { api, ApiError, uploadFile } from '../lib/api.js';
 import { useAuth } from '../lib/AuthContext.jsx';
 import ProfileForm from '../components/editor/ProfileForm.jsx';
 import StatsCard from '../components/editor/StatsCard.jsx';
@@ -11,10 +10,10 @@ import StatsCard from '../components/editor/StatsCard.jsx';
 export default function Editor() {
   const { rename, forget } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState(null);     // isi form identitas
-  const [errors, setErrors] = useState({});   // error per field dari server (422/409)
-  const [blocks, setBlocks] = useState([]);   // daftar blok (dikelola di #10)
-  const [msg, setMsg] = useState(null);       // pesan untuk aria-live
+  const [form, setForm] = useState(null);              // #7 isi form identitas
+  const [errors, setErrors] = useState({});            // #7 error per field dari server (422/409)
+  const [blocks, setBlocks] = useState([]);            // daftar blok
+  const [msg, setMsg] = useState(null);                // pesan untuk aria-live
 
   // Kalau token sudah tidak berlaku (401), hapus dan arahkan ke login
   function handle401(err) {
@@ -22,7 +21,7 @@ export default function Editor() {
     return false;
   }
 
-  // ---------- Muat profil + blok saat halaman dibuka ----------
+  // ---------- Muat profil + blok saat halaman dibuka (#7) ----------
   useEffect(() => {
     let batal = false;
     (async () => {
@@ -44,7 +43,7 @@ export default function Editor() {
     setForm(prev => ({ ...prev, [name]: value }));
   }
 
-  // ---------- Simpan profil: PUT /api/me/profile ----------
+  // ---------- Simpan profil: PUT /api/me/profile (#7) ----------
   async function saveProfile() {
     const body = {
       display_name: form.display_name, username: form.username, headline: form.headline,
@@ -54,11 +53,11 @@ export default function Editor() {
       const res = await api('/me/profile', { method: 'PUT', body });
       setForm(res.data);
       setErrors({});
-      rename(res.data.username);                 // username di navbar ikut berubah
+      rename(res.data.username);
       setMsg({ type: 'success', text: 'Profil tersimpan dan sudah tampil di halaman publik.' });
     } catch (err) {
       if (handle401(err)) return;
-      if (err instanceof ApiError) {            // 409 / 422 dari server
+      if (err instanceof ApiError) {                     // 409 / 422 dari server
         setErrors(err.fields);
         setMsg({ type: 'danger', text: err.message });
       } else {
@@ -67,11 +66,19 @@ export default function Editor() {
     }
   }
 
-  if (!form) {
-    return msg
-      ? <div className={`alert alert-${msg.type}`} role="alert">{msg.text}</div>
-      : <p>Memuat profil…</p>;
+  // ---------- Upload foto profil (#8, #9) ----------
+  async function uploadPhoto(file) {
+    try {
+      update('photo_path', await uploadFile(file, 'profile'));
+      setMsg({ type: 'info', text: 'Foto terunggah. Isi teks alternatif, lalu klik Simpan.' });
+      return true;
+    } catch (err) {
+      setMsg({ type: 'danger', text: err.message });
+      return false;
+    }
   }
+
+  if (!form) return <p role="status">{msg ? msg.text : 'Memuat editor...'}</p>;
 
   return (
     <>
@@ -79,7 +86,7 @@ export default function Editor() {
       <div aria-live="polite">
         {msg && <div className={`alert alert-${msg.type}`}>{msg.text}</div>}
       </div>
-      <ProfileForm form={form} errors={errors} onChange={update} onSubmit={saveProfile} />
+      <ProfileForm form={form} errors={errors} onChange={update} onSubmit={saveProfile} onUpload={uploadPhoto} />
       <p className="small text-body-secondary mt-3">Kamu punya {blocks.length} blok konten.</p>
       <StatsCard />
     </>
