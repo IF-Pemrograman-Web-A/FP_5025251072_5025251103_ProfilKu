@@ -12,6 +12,7 @@ function temaAwal() {
 
 export default function Navbar() {
   const [tema, setTema] = useState(temaAwal)
+  const [installEvt, setInstallEvt] = useState(null)   // #24 event beforeinstallprompt
   const { username, logout } = useAuth()
   const navigate = useNavigate()
 
@@ -25,8 +26,25 @@ export default function Navbar() {
     }
   }, [tema])
 
+  // #24 Tangkap tawaran install dari browser, simpan untuk dipakai tombol Install App.
+  useEffect(() => {
+    const onPrompt = (e) => { e.preventDefault(); setInstallEvt(e) }
+    const onInstalled = () => setInstallEvt(null)
+    window.addEventListener('beforeinstallprompt', onPrompt)
+    window.addEventListener('appinstalled', onInstalled)
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onPrompt)
+      window.removeEventListener('appinstalled', onInstalled)
+    }
+  }, [])
+
   const gelap = tema === 'dark'
 
+  async function install() {   // #24
+    installEvt.prompt()
+    await installEvt.userChoice
+    setInstallEvt(null)
+  }
 
   async function keluar() {
     await logout()          // hapus token di server + Local Storage
@@ -46,6 +64,11 @@ export default function Navbar() {
             <li className="nav-item"><NavLink className="nav-link" to="/editor">Editor</NavLink></li>
           </ul>
 
+          {installEvt && (
+            <button type="button" className="btn btn-outline-primary btn-sm" onClick={install}>
+              Install App
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-outline-secondary btn-sm"
