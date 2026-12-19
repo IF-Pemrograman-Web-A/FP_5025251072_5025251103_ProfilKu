@@ -1,8 +1,20 @@
 // components/editor/BlockList.jsx - daftar blok + tombol aksi (props dari Editor)
 import { useEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, Menu, Pencil, Trash2 } from 'lucide-react';
 
-const LABEL = { about: 'Tentang', project: 'Proyek', skill: 'Skill', link: 'Link', agenda: 'Agenda' };
+const LABEL = { about: 'Tentang', project: 'Proyek', skill: 'Skill', link: 'Link', agenda: 'Kegiatan mendatang' };
 
+// Keterangan di bawah judul, mis. "Proyek · Foto · PDF" atau "Kegiatan mendatang · 16 Jan 2027"
+function keterangan(b) {
+  const bagian = [LABEL[b.type]];
+  if (b.image_path) bagian.push('Foto');
+  if (b.doc_path) bagian.push('PDF');
+  if (b.event_at) {
+    bagian.push(new Date(b.event_at).toLocaleDateString('id-ID',
+      { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' }));
+  }
+  return bagian.join(' · ');
+}
 export default function BlockList({ blocks, onReorder, onEdit, onDelete, onToggle }) {
   const [dragFrom, setDragFrom] = useState(null);    // indeks blok yang sedang diseret
   const [over, setOver] = useState(null);            // indeks blok yang sedang dilewati
@@ -24,33 +36,49 @@ export default function BlockList({ blocks, onReorder, onEdit, onDelete, onToggl
     onReorder(i, dir === 'up' ? i - 1 : i + 1);
   }
 
-  if (blocks.length === 0) return <p className="text-body-secondary small">Belum ada blok. Klik Tambah blok.</p>;
+  if (blocks.length === 0) return <p className="block-empty t-body-s c-muted">Belum ada blok. Klik Tambah blok untuk mulai.</p>;
   return (
-    <ul ref={listRef} className="list-unstyled mb-0 d-flex flex-column gap-2">
+    <ul ref={listRef} className="block-list">
       {blocks.map((b, i) => (
         <li key={b.id} data-id={b.id} draggable
-          className={`block-item border rounded-3 p-2 d-flex flex-wrap align-items-center gap-2 ${dragFrom === i ? 'dragging' : ''} ${over === i ? 'drag-over' : ''}`}
+          className={`block-row ${dragFrom === i ? 'dragging' : ''} ${over === i ? 'drag-over' : ''}`}
           onDragStart={(e) => { setDragFrom(i); e.dataTransfer.setData('text/plain', String(b.id)); }}
           onDragOver={(e) => { e.preventDefault(); setOver(i); }}
           onDragLeave={() => setOver(null)}
           onDrop={(e) => { e.preventDefault(); onReorder(dragFrom, i); setDragFrom(null); setOver(null); }}
           onDragEnd={() => { setDragFrom(null); setOver(null); }}>
-          <span className="text-body-secondary" aria-hidden="true">&#8801;</span>
-          <div className="flex-grow-1">
-            <strong>{b.title}</strong>
-            <div className="small text-body-secondary">
-              {LABEL[b.type]}{b.event_at ? ' · ' + new Date(b.event_at).toLocaleString('id-ID') : ''}
-            </div>
+
+          <Menu className="block-grip" size={20} strokeWidth={2} aria-hidden="true" />
+
+          <div className="block-text">
+            <p className="t-h4 mb-0">{b.title}</p>
+            <p className="t-body-s c-muted mt-1 mb-0">{keterangan(b)}</p>
           </div>
-          <button className={`btn btn-sm ${b.visibility === 'public' ? 'btn-success' : 'btn-outline-secondary'}`} type="button"
-            aria-pressed={b.visibility === 'public'} aria-label={`Visibilitas ${b.title}: ${b.visibility === 'public' ? 'publik' : 'draft'}`}
+
+          <button type="button" className={`badge-status badge-btn ${b.visibility === 'public' ? 'publik' : 'draft'}`}
+            aria-pressed={b.visibility === 'public'}
+            aria-label={`Visibilitas ${b.title}: ${b.visibility === 'public' ? 'publik' : 'draft'}. Klik untuk mengubah.`}
+            title="Klik untuk mengubah Publik / Draft"
             onClick={() => onToggle(b)}>
             {b.visibility === 'public' ? 'Publik' : 'Draft'}
           </button>
-          <button className="btn btn-sm btn-outline-secondary" type="button" data-dir="up" disabled={i === 0} onClick={() => move(i, 'up')} aria-label={`Naikkan ${b.title}`}>Naik</button>
-          <button className="btn btn-sm btn-outline-secondary" type="button" data-dir="down" disabled={i === blocks.length - 1} onClick={() => move(i, 'down')} aria-label={`Turunkan ${b.title}`}>Turun</button>
-          <button className="btn btn-sm btn-outline-primary" type="button" onClick={() => onEdit(b)} aria-label={`Edit ${b.title}`}>Edit</button>
-          <button className="btn btn-sm btn-outline-danger" type="button" onClick={() => onDelete(b)} aria-label={`Hapus ${b.title}`}>Hapus</button>
+
+          <div className="icon-actions">
+            <button className="icon-btn" type="button" data-dir="up" disabled={i === 0}
+              onClick={() => move(i, 'up')} aria-label={`Naikkan ${b.title}`}>
+              <ArrowUp size={20} strokeWidth={2} aria-hidden="true" />
+            </button>
+            <button className="icon-btn" type="button" data-dir="down" disabled={i === blocks.length - 1}
+              onClick={() => move(i, 'down')} aria-label={`Turunkan ${b.title}`}>
+              <ArrowDown size={20} strokeWidth={2} aria-hidden="true" />
+            </button>
+            <button className="icon-btn" type="button" onClick={() => onEdit(b)} aria-label={`Edit ${b.title}`}>
+              <Pencil size={20} strokeWidth={2} aria-hidden="true" />
+            </button>
+            <button className="icon-btn hapus" type="button" onClick={() => onDelete(b)} aria-label={`Hapus ${b.title}`}>
+              <Trash2 size={20} strokeWidth={2} aria-hidden="true" />
+            </button>
+          </div>
         </li>
       ))}
     </ul>

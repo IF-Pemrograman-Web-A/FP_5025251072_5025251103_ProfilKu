@@ -27,7 +27,7 @@ export default function App() {
           <Route path="/jelajahi" element={<Wrap><Jelajahi /></Wrap>} />
           <Route path="/u/:username" element={<Profil />} />
           <Route path="/tersimpan" element={<Wrap><Tersimpan /></Wrap>} />
-          <Route path="/editor" element={<RequireLogin><Wrap><Editor /></Wrap></RequireLogin>} />
+          <Route path="/editor" element={<RequireLogin><Editor /></RequireLogin>} />
           <Route path="/login" element={<Wrap><Login /></Wrap>} />
           <Route path="*" element={<Wrap><h1>Halaman tidak ditemukan</h1></Wrap>} />
         </Routes>
