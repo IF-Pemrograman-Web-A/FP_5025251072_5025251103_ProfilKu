@@ -42,12 +42,20 @@ export async function api(path, { method = 'GET', body = null, form = null } = {
 export const mediaUrl = (path) => (path ? '/' + path : null);
 
 // Upload foto (#8): cek ukuran di browser dulu, lalu kirim sebagai multipart/form-data
-export async function uploadFile(file, purpose) {
-  const max = purpose === 'profile' ? 2 : 100;                   // batas dalam MB: dokumen 10, gambar (sudah dikompres) 2
+// Upload file (#8): cek ukuran di browser dulu, lalu kirim sebagai multipart/form-data.
+// Hasil: { path, size } -> path untuk disimpan ke database, size (byte) untuk ditampilkan (mis. "1,2 MB").
+export async function uploadMedia(file, purpose) {
+  const max = purpose === 'profile' ? 2 : 100;              // MB: foto profil (sudah di-crop) 2, lampiran blok 100
   if (file.size > max * 1024 * 1024) throw new ApiError(413, `File terlalu besar (maksimal ${max} MB)`);
   const fd = new FormData();
   fd.append('file', file);
-  fd.append('purpose', purpose);              // 'profile' atau 'block'
+  fd.append('purpose', purpose);                            // 'profile', 'block', atau 'doc'
   const res = await api('/media', { method: 'POST', form: fd });
-  return res.data.path;                       // contoh: uploads/profile_ab12....jpg
+  return res.data;                                          // { path: 'uploads/doc_....pdf', size: 1258291 }
+}
+
+// Versi singkat untuk yang hanya butuh path-nya (foto profil, gambar blok)
+export async function uploadFile(file, purpose) {
+  const { path } = await uploadMedia(file, purpose);
+  return path;
 }

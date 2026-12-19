@@ -1,64 +1,69 @@
 // components/editor/BlockDialog.jsx - dialog tambah/edit blok (#10, #12)
-// Blok Tentang, Proyek, dan Agenda boleh punya SATU dokumen pendukung: gambar (JPG/PNG) atau PDF.
+// Blok Tentang, Proyek, dan Kegiatan boleh punya foto (JPG/PNG) DAN lampiran PDF sekaligus.
 import { useEffect, useRef, useState } from 'react';
 import Field from '../Field.jsx';
-import { mediaUrl, uploadFile } from '../../lib/api.js';
+import { mediaUrl, uploadFile, uploadMedia } from '../../lib/api.js';
 
 const EMPTY = { type: 'about', title: '', content: '', url: '', event_at: '', image_path: null, image_alt: '',
-  doc_path: null, doc_name: '', visibility: 'public' };
+  doc_path: null, doc_name: '', doc_size: null, visibility: 'public' };
 const WITH_ATTACH = ['about', 'project', 'agenda'];      // Skill dan Link tidak memakai lampiran
 const IMAGE_TYPES = ['image/jpeg', 'image/png'];          // JPG/JPEG dan PNG (WebP tidak)
-const MAX_FILE = 100 * 1024 * 1024;                         // batas hosting InfinityFree 100 MB                        // batas hosting InfinityFree 10 MB
+const MAX_FILE = 100 * 1024 * 1024;                        // batas lampiran blok 100 MB
 const ALT_HINT = 'Ceritakan isi gambar ini untuk pengguna yang tidak bisa melihatnya.';
 
 export default function BlockDialog({ block, onSave, onClose }) {
   const ref = useRef(null);                            // akses langsung ke elemen <dialog>
-  const fileRef = useRef(null);
   const [form, setForm] = useState(() =>
     block ? { ...EMPTY, ...block, event_at: block.event_at?.slice(0, 16) || '' } : EMPTY);
   const [errors, setErrors] = useState({});
-  const [busy, setBusy] = useState(false);             // PDF sedang diunggah
+  const [busy, setBusy] = useState(null);              // null | 'image' | 'doc' = sedang mengunggah apa
 
   useEffect(() => { ref.current.showModal(); }, []);  // buka sebagai modal saat komponen muncul
   const set = (name) => (e) => setForm(f => ({ ...f, [name]: e.target.value }));
   const canAttach = WITH_ATTACH.includes(form.type);
-  const hasAttach = form.image_path || form.doc_path;
-  const attachError = (msg) => setErrors(er => ({ ...er, attachment: msg }));
+  const fileError = (field, msg) => setErrors(er => ({ ...er, [field]: msg }));   // error per kolom file
 
-  // Satu pintu untuk lampiran: gambar -> crop dulu, PDF -> langsung unggah
-   // Satu pintu untuk lampiran: gambar dan PDF langsung diunggah apa adanya (tanpa crop)
-  async function pickFile(e) {
+  // Foto: JPG/PNG, langsung diunggah apa adanya (tanpa crop)
+  async function pickImage(e) {
     const file = e.target.files[0];
     e.target.value = '';                               // kosongkan lagi, supaya nama file lama tidak tertinggal
     if (!file) return;
-    attachError(undefined);
-
-    const isImage = IMAGE_TYPES.includes(file.type);
-    const isPdf = file.type === 'application/pdf';
-    if (!isImage && !isPdf) return attachError('Format harus JPG, PNG, atau PDF.');
-    if (file.size > MAX_FILE) return attachError('File terlalu besar (maksimal 100 MB). Kecilkan dulu ukurannya, lalu coba lagi.');
-
-    setBusy(true);
+    if (!IMAGE_TYPES.includes(file.type)) return fileError('image_path', 'Foto harus JPG atau PNG.');
+    if (file.size > MAX_FILE) return fileError('image_path', 'Foto terlalu besar (maksimal 100 MB). Kecilkan dulu ukurannya, lalu coba lagi.');
+    fileError('image_path', undefined);
+    setBusy('image');
     try {
-      if (isImage) {
-        const path = await uploadFile(file, 'block');
-        setForm(f => ({ ...f, image_path: path, doc_path: null, doc_name: '' }));                 // PDF lama diganti
-      } else {
-        const path = await uploadFile(file, 'doc');
-        const name = file.name.replace(/\.pdf$/i, '').slice(0, 160);
-        setForm(f => ({ ...f, doc_path: path, doc_name: name, image_path: null, image_alt: '' })); // gambar lama diganti
-      }
+      const path = await uploadFile(file, 'block');
+      setForm(f => ({ ...f, image_path: path }));
     } catch (err) {
-      attachError(err.message);
+      fileError('image_path', err.message);
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
-  function removeAttach() {
-    setForm(f => ({ ...f, image_path: null, image_alt: '', doc_path: null, doc_name: '' }));
+  // Lampiran PDF: langsung diunggah, nama & ukuran file ikut disimpan
+  async function pickDoc(e) {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    if (file.type !== 'application/pdf') return fileError('doc_path', 'Lampiran harus berformat PDF.');
+    if (file.size > MAX_FILE) return fileError('doc_path', 'PDF terlalu besar (maksimal 100 MB). Kecilkan dulu ukurannya, lalu coba lagi.');
+    fileError('doc_path', undefined);
+    setBusy('doc');
+    try {
+      const { path, size } = await uploadMedia(file, 'doc');
+      const name = file.name.replace(/\.pdf$/i, '').slice(0, 160);
+      setForm(f => ({ ...f, doc_path: path, doc_name: name, doc_size: size }));
+    } catch (err) {
+      fileError('doc_path', err.message);
+    } finally {
+      setBusy(null);
+    }
   }
 
+  const removeImage = () => setForm(f => ({ ...f, image_path: null, image_alt: '' }));
+  const removeDoc = () => setForm(f => ({ ...f, doc_path: null, doc_name: '', doc_size: null }));
   async function submit(e) {
     e.preventDefault();
     const t = form.type;
@@ -71,6 +76,7 @@ export default function BlockDialog({ block, onSave, onClose }) {
       image_alt: a ? form.image_alt : null,
       doc_path: a ? form.doc_path : null,
       doc_name: a ? form.doc_name : null,
+      doc_size: a ? form.doc_size : null,
     };
     setErrors(await onSave(body));                     // {} kalau berhasil
   }
@@ -86,44 +92,60 @@ export default function BlockDialog({ block, onSave, onClose }) {
             <option value="project">Proyek</option>
             <option value="skill">Skill (pisahkan dengan koma)</option>
             <option value="link">Link</option>
-            <option value="agenda">Agenda</option>
+            <option value="agenda">Kegiatan mendatang</option>
           </select>
         </div>
         <Field label="Judul" value={form.title} error={errors.title} onChange={set('title')} />
         <Field label="Isi" as="textarea" rows={3} value={form.content || ''} error={errors.content} onChange={set('content')} />
         {form.type === 'link' && <Field label="URL" type="url" placeholder="https://" value={form.url || ''} error={errors.url} onChange={set('url')} />}
-        {form.type === 'agenda' && <Field label="Tanggal & jam agenda" type="datetime-local" value={form.event_at} error={errors.event_at} onChange={set('event_at')} />}
+        {form.type === 'agenda' && <Field label="Tanggal & jam kegiatan" type="datetime-local" value={form.event_at} error={errors.event_at} onChange={set('event_at')} />}
 
         {canAttach && (
           <div>
-            <span className="form-label d-block">Dokumen pendukung (opsional)</span>
-            {form.image_path && <img className="block-thumb d-block mb-2" src={mediaUrl(form.image_path)} alt="" />}
-            {form.doc_path && (
-              <p className="small mb-2">📄 <a href={mediaUrl(form.doc_path)} target="_blank" rel="noopener">{form.doc_name || 'Dokumen'}</a></p>
-            )}
-            <div className="d-flex flex-wrap gap-2">
-              <label className={`btn btn-outline-secondary btn-sm mb-0${busy ? ' disabled' : ''}`} htmlFor="bd-file">
-                {busy ? 'Mengunggah…' : hasAttach ? 'Ganti dokumen' : 'Pilih dokumen'}
+            <span className="form-label d-block" id="bd-image-label">{form.type === 'project' ? 'Foto proyek' : 'Foto'} (JPG atau PNG)</span>
+            <div className="file-row">
+              <label className={`btn btn-light border btn-sm mb-0${busy ? ' disabled' : ''}`} htmlFor="bd-image">
+                {busy === 'image' ? 'Mengunggah…' : 'Pilih file'}
               </label>
-              <input ref={fileRef} id="bd-file" className="visually-hidden" type="file" disabled={busy}
-                accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" onChange={pickFile} />
-              {hasAttach && <button className="btn btn-outline-danger btn-sm" type="button" onClick={removeAttach}>Hapus dokumen</button>}
+              {form.image_path
+                ? <><img className="file-row-thumb" src={mediaUrl(form.image_path)} alt="" /><span className="file-row-name">Foto terpasang</span></>
+                : <span className="file-row-name">Belum ada file</span>}
+              {form.image_path && <button className="btn btn-link btn-sm text-danger" type="button" onClick={removeImage}>Hapus</button>}
             </div>
-            <p className="form-text mb-0">JPG, PNG, atau PDF. Maksimal 100 MB.</p>
-            {(errors.attachment || errors.doc_path || errors.image_path) && (
-              <div className="text-danger small mt-1" role="alert">{errors.attachment || errors.doc_path || errors.image_path}</div>
-            )}
+            <input id="bd-image" className="visually-hidden" type="file" aria-labelledby="bd-image-label"
+              accept=".jpg,.jpeg,.png,image/jpeg,image/png" disabled={busy !== null} onChange={pickImage} />
+            {errors.image_path && <div className="text-danger small mt-1" role="alert">{errors.image_path}</div>}
           </div>
         )}
         {canAttach && form.image_path && (
-          <Field label="Deskripsi gambar" hint={ALT_HINT} value={form.image_alt || ''} error={errors.image_alt}
-            onChange={set('image_alt')} placeholder="mis. Tampilan aplikasi Todo di layar laptop" />
+          <Field label="Deskripsi foto" hint={ALT_HINT} value={form.image_alt || ''} error={errors.image_alt}
+            onChange={set('image_alt')} placeholder="mis. Ilustrasi buku terbuka dengan judul Ruang Baca" />
         )}
-        {canAttach && form.doc_path && (
-          <Field label="Nama dokumen" hint="Nama yang tampil di halaman publik." value={form.doc_name || ''}
-            error={errors.doc_name} onChange={set('doc_name')} />
+        {canAttach && (
+          <div>
+            <span className="form-label d-block" id="bd-doc-label">Lampiran PDF</span>
+            <div className="file-row">
+              {form.doc_path ? (
+                <>
+                  <span className="file-row-name text-body">📄 {form.doc_name || 'Dokumen'}.pdf</span>
+                  <a className="btn btn-outline-primary btn-sm" href={mediaUrl(form.doc_path)} target="_blank" rel="noopener">Pratinjau</a>
+                  <button className="btn btn-link btn-sm text-danger" type="button" onClick={removeDoc}>Hapus</button>
+                </>
+              ) : (
+                <>
+                  <label className={`btn btn-light border btn-sm mb-0${busy ? ' disabled' : ''}`} htmlFor="bd-doc">
+                    {busy === 'doc' ? 'Mengunggah…' : 'Pilih file'}
+                  </label>
+                  <span className="file-row-name">Belum ada file</span>
+                </>
+              )}
+            </div>
+            <input id="bd-doc" className="visually-hidden" type="file" aria-labelledby="bd-doc-label"
+              accept=".pdf,application/pdf" disabled={busy !== null} onChange={pickDoc} />
+            <p className="form-text mb-0">Maksimal 100 MB per file.</p>
+            {errors.doc_path && <div className="text-danger small mt-1" role="alert">{errors.doc_path}</div>}
+          </div>
         )}
-
         <div>
           <label className="form-label" htmlFor="bd-vis">Visibilitas</label>
           <select id="bd-vis" className="form-select" value={form.visibility} onChange={set('visibility')}>
