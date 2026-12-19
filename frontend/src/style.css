@@ -93,3 +93,29 @@
 .bars { display: flex; align-items: flex-end; gap: 8px; height: 110px; }
 .bar-col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
 .bar { width: 100%; background: var(--accent); border-radius: 6px 6px 2px 2px; min-height: 2px; }
+
+/* ===== Perbaikan UI editor (Des 2026) ===== */
+dialog:focus { outline: none; }                 /* Safari: hilangkan garis hitam di dialog */
+
+/* Dialog atur foto (crop) */
+.crop-area { position: relative; height: 320px; background: #111; border-radius: 12px; overflow: hidden; }
+
+/* Kamera: video dicerminkan seperti kamera selfie + panduan lingkaran */
+.camera-frame { position: relative; }
+.camera-frame video { transform: scaleX(-1); }
+.camera-guide {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  height: 80%; aspect-ratio: 1; border: 3px dashed rgb(255 255 255 / .85); border-radius: 50%;
+  pointer-events: none;
+}
+
+/* Foto kecil di dialog blok */
+.block-thumb { max-height: 120px; max-width: 100%; border-radius: 8px; object-fit: cover; }
+
+/* Pratinjau tetap terlihat saat form digulir (layar lebar saja) */
+@media (min-width: 992px) {
+  .preview-sticky { position: sticky; top: 72px; max-height: calc(100vh - 88px); overflow-y: auto; }
+}
+
+/* Pratinjau dokumen PDF di halaman publik */
+.doc-frame { width: 100%; height: 460px; border: 1px solid var(--bs-border-color); border-radius: 8px; background: #fff; }

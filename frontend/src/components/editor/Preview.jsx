@@ -1,8 +1,8 @@
-// components/editor/Preview.jsx - pratinjau langsung (#13): cukup render ulang dari props
+// components/editor/Preview.jsx - pratinjau langsung (#13)
+// Blok digambar dengan komponen Block.jsx yang SAMA dengan halaman publik, jadi pratinjau = hasil akhir.
+import Block from '../Block.jsx';
 import { mediaUrl } from '../../lib/api.js';
 import { initials } from '../../lib/initials.js';
-
-const LABEL = { about: 'Tentang', project: 'Proyek', skill: 'Skill', link: 'Link', agenda: 'Agenda' };
 
 export default function Preview({ profile: p, blocks }) {
   return (
@@ -19,9 +19,7 @@ export default function Preview({ profile: p, blocks }) {
           {p.headline && <p className="fw-semibold mb-0">{p.headline}</p>}
           {p.bio && <p className="mb-0" style={{ whiteSpace: 'pre-line' }}>{p.bio}</p>}
           {blocks.filter(b => b.visibility === 'public').map(b => (
-            b.type === 'link'
-              ? <span key={b.id} className="btn btn-accent btn-sm">{b.title}</span>
-              : <div key={b.id} className="small"><span className="section-label">{LABEL[b.type]}</span><br />{b.title}</div>
+            <Block key={b.id} block={b} owner={p} preview />
           ))}
         </div>
       </div>

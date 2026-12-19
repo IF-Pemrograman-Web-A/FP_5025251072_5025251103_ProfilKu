@@ -1,24 +1,20 @@
-import { useId } from 'react'
+// components/Field.jsx - input + label + teks bantu + pesan error yang bisa dipakai ulang
+import { useId } from 'react';
 
-// Input yang selalu punya label dan bisa menampilkan pesan error.
-// Contoh: <Field label="Email" type="email" value={email} onChange={...} error={errors.email} />
-// Untuk teks panjang: <Field as="textarea" rows={4} ... />  (#7)
-export default function Field({ label, error, as = 'input', ...props }) {
-  const id = useId()
-  const errorId = `${id}-error`
-  const Tag = as                       // 'input' atau 'textarea'
-
+export default function Field({ label, error, hint, as = 'input', ...props }) {
+  const id = useId();                          // id unik untuk menghubungkan label, teks bantu, dan input
+  const Tag = as;                              // 'input' atau 'textarea'
+  const hintId = `${id}-hint`;
+  const errorId = `${id}-error`;
+  // screen reader membacakan teks bantu dan pesan error setelah label
+  const describedBy = [hint && hintId, error && errorId].filter(Boolean).join(' ') || undefined;
   return (
     <div className="mb-3">
       <label htmlFor={id} className="form-label">{label}</label>
-      <Tag
-        id={id}
-        className={`form-control${error ? ' is-invalid' : ''}`}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
-        {...props}
-      />
+      <Tag id={id} className={`form-control${error ? ' is-invalid' : ''}`}
+        aria-invalid={error ? true : undefined} aria-describedby={describedBy} {...props} />
       {error && <div id={errorId} className="invalid-feedback">{error}</div>}
+      {hint && <div id={hintId} className="form-text">{hint}</div>}
     </div>
-  )
+  );
 }

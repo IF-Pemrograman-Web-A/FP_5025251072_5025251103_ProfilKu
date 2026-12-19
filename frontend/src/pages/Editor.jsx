@@ -110,7 +110,7 @@ export default function Editor() {
   async function uploadPhoto(file) {
     try {
       update('photo_path', await uploadFile(file, 'profile'));
-      setMsg({ type: 'info', text: 'Foto terunggah. Isi teks alternatif, lalu klik Simpan.' });
+      setMsg({ type: 'info', text: 'Foto terunggah. Isi deskripsi foto, lalu klik Simpan.' });
       return true;
     } catch (err) {
       setMsg({ type: 'danger', text: err.message });
@@ -194,10 +194,12 @@ export default function Editor() {
             <p className="small text-body-secondary mb-1">Seret untuk mengatur urutan, atau pakai tombol Naik/Turun.</p>
             <BlockList blocks={blocks} onReorder={reorder} onEdit={setEditing} onDelete={removeBlock} onToggle={toggleVisibility} />
           </section>
-        </div>
-        <aside className="col-lg-5 d-flex flex-column gap-4" aria-label="Pratinjau dan statistik">
-          <Preview profile={form} blocks={blocks} />
           <StatsCard />
+        </div>
+        <aside className="col-lg-5" aria-label="Pratinjau">
+          <div className="preview-sticky">
+            <Preview profile={form} blocks={blocks} />
+          </div>
         </aside>
       </div>
       {editing !== undefined && <BlockDialog block={editing} onSave={saveBlock} onClose={() => setEditing(undefined)} />}
