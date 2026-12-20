@@ -1,10 +1,12 @@
-// pages/Editor.jsx - editor milik pemilik profil (Deborah, #7 #8 #9)
+// pages/Editor.jsx - editor milik pemilik profil (Deborah, #7-#12)
 // Semua data editor disimpan di sini (satu sumber kebenaran), lalu dibagikan ke anak lewat props.
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, ApiError, uploadFile } from '../lib/api.js';
 import { useAuth } from '../lib/AuthContext.jsx';
 import ProfileForm from '../components/editor/ProfileForm.jsx';
+import BlockList from '../components/editor/BlockList.jsx';
+import BlockDialog from '../components/editor/BlockDialog.jsx';
 import StatsCard from '../components/editor/StatsCard.jsx';
 
 export default function Editor() {
@@ -13,6 +15,7 @@ export default function Editor() {
   const [form, setForm] = useState(null);              // #7 isi form identitas
   const [errors, setErrors] = useState({});            // #7 error per field dari server (422/409)
   const [blocks, setBlocks] = useState([]);            // daftar blok
+  const [editing, setEditing] = useState(undefined);   // #10 undefined = dialog tutup, null = tambah, object = edit
   const [msg, setMsg] = useState(null);                // pesan untuk aria-live
 
   // Kalau token sudah tidak berlaku (401), hapus dan arahkan ke login
@@ -78,17 +81,87 @@ export default function Editor() {
     }
   }
 
+  // ---------- Blok: PATCH, urutan, hapus, simpan (#10, #11) ----------
+  async function patchBlock(id, body) {
+    const res = await api(`/blocks/${id}`, { method: 'PATCH', body });
+    setBlocks(prev => prev.map(b => (b.id === id ? res.data : b)));
+  }
+
+  async function reorder(from, to) {                     // dipakai drag & drop dan Naik/Turun
+    if (from === to || from === null) return;
+    const next = [...blocks];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    setBlocks(next);
+    try {
+      for (const [i, b] of next.entries()) {            // PATCH hanya blok yang posisinya berubah
+        if (b.position !== i + 1) await patchBlock(b.id, { position: i + 1 });
+      }
+    } catch (err) {
+      setMsg({ type: 'danger', text: err.message || 'Gagal menyimpan urutan, cek koneksi.' });
+    }
+  }
+
+  async function toggleVisibility(b) {
+    try { await patchBlock(b.id, { visibility: b.visibility === 'public' ? 'draft' : 'public' }); }
+    catch (err) { setMsg({ type: 'danger', text: err.message || 'Gagal, cek koneksi.' }); }
+  }
+
+  async function removeBlock(b) {
+    if (!confirm(`Hapus blok "${b.title}"? Tindakan ini tidak bisa dibatalkan.`)) return;
+    try {
+      await api(`/blocks/${b.id}`, { method: 'DELETE' });
+      setBlocks(prev => prev.filter(x => x.id !== b.id));
+      setMsg({ type: 'success', text: 'Blok dihapus.' });
+    } catch (err) {
+      setMsg({ type: 'danger', text: err.message || 'Gagal, cek koneksi.' });
+    }
+  }
+
+  async function saveBlock(body) {                       // POST (tambah) atau PUT (edit)
+    try {
+      const res = editing
+        ? await api(`/blocks/${editing.id}`, { method: 'PUT', body })
+        : await api('/blocks', { method: 'POST', body });
+      setBlocks(prev => (editing ? prev.map(b => (b.id === res.data.id ? res.data : b)) : [...prev, res.data]));
+      setEditing(undefined);
+      setMsg({ type: 'success', text: 'Blok tersimpan.' });
+      return {};
+    } catch (err) {
+      return err.fields && Object.keys(err.fields).length ? err.fields : { _form: err.message || 'Gagal, cek koneksi.' };
+    }
+  }
+
   if (!form) return <p role="status">{msg ? msg.text : 'Memuat editor...'}</p>;
 
   return (
     <>
-      <h1 className="h3 mb-3">Editor profil</h1>
-      <div aria-live="polite">
-        {msg && <div className={`alert alert-${msg.type}`}>{msg.text}</div>}
+      <div className="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+        <div>
+          <p className="section-label mb-1">Menu Personal</p>
+          <h1 className="h3 fw-bold mb-0">Editor Profil</h1>
+        </div>
       </div>
-      <ProfileForm form={form} errors={errors} onChange={update} onSubmit={saveProfile} onUpload={uploadPhoto} />
-      <p className="small text-body-secondary mt-3">Kamu punya {blocks.length} blok konten.</p>
-      <StatsCard />
+      <div aria-live="polite">
+        {msg && <div className={`alert alert-${msg.type} py-2`}>{msg.text}</div>}
+      </div>
+      <div className="row g-4">
+        <div className="col-lg-7 d-flex flex-column gap-4">
+          <ProfileForm form={form} errors={errors} onChange={update} onSubmit={saveProfile} onUpload={uploadPhoto} />
+          <section className="card card-body gap-2" aria-labelledby="h-blocks">
+            <div className="d-flex justify-content-between align-items-center">
+              <h2 id="h-blocks" className="h5 mb-0">Blok konten</h2>
+              <button className="btn btn-outline-primary btn-sm" type="button" onClick={() => setEditing(null)}>Tambah blok</button>
+            </div>
+            <p className="small text-body-secondary mb-1">Seret untuk mengatur urutan, atau pakai tombol Naik/Turun.</p>
+            <BlockList blocks={blocks} onReorder={reorder} onEdit={setEditing} onDelete={removeBlock} onToggle={toggleVisibility} />
+          </section>
+        </div>
+        <aside className="col-lg-5 d-flex flex-column gap-4" aria-label="Statistik">
+          <StatsCard />
+        </aside>
+      </div>
+      {editing !== undefined && <BlockDialog block={editing} onSave={saveBlock} onClose={() => setEditing(undefined)} />}
     </>
   );
 }
