@@ -1,8 +1,9 @@
-// pages/Editor.jsx - editor milik pemilik profil (Deborah, #7-#13)
+// pages/Editor.jsx - editor milik pemilik profil (Deborah, #7-#15)
 // Semua data editor disimpan di sini (satu sumber kebenaran), lalu dibagikan ke anak lewat props.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, ApiError, uploadFile } from '../lib/api.js';
+import { idbAll, idbDelete, idbGet, idbPut } from '../lib/idb.js';
 import { useAuth } from '../lib/AuthContext.jsx';
 import ProfileForm from '../components/editor/ProfileForm.jsx';
 import BlockList from '../components/editor/BlockList.jsx';
@@ -15,9 +16,11 @@ export default function Editor() {
   const navigate = useNavigate();
   const [form, setForm] = useState(null);              // #7 isi form identitas
   const [errors, setErrors] = useState({});            // #7 error per field dari server (422/409)
-  const [blocks, setBlocks] = useState([]);            // daftar blok
-  const [editing, setEditing] = useState(undefined);   // #10 undefined = dialog tutup, null = tambah, object = edit
+  const [blocks, setBlocks] = useState([]);            // #10 daftar blok
+  const [editing, setEditing] = useState(undefined);   // undefined = dialog tutup, null = tambah, object = edit
   const [msg, setMsg] = useState(null);                // pesan untuk aria-live
+  const [draftStatus, setDraftStatus] = useState('');  // #14
+  const draftTimer = useRef(null);
 
   // Kalau token sudah tidak berlaku (401), hapus dan arahkan ke login
   function handle401(err) {
@@ -25,15 +28,17 @@ export default function Editor() {
     return false;
   }
 
-  // ---------- Muat profil + blok saat halaman dibuka (#7) ----------
+  // ---------- Muat data + pulihkan draft (#7, #14) ----------
   useEffect(() => {
     let batal = false;
     (async () => {
       try {
         const [me, bl] = await Promise.all([api('/me'), api('/me/blocks')]);
+        const draft = await idbGet('drafts', 'profile');
         if (batal) return;
-        setForm(me.data);
         setBlocks(bl.data);
+        setForm(draft ? { ...me.data, ...draft.data } : me.data);
+        if (draft) setMsg({ type: 'info', text: 'Draft yang belum disimpan dipulihkan. Klik Simpan untuk mempublikasikan.' });
       } catch (err) {
         if (!batal && !handle401(err)) setMsg({ type: 'warning', text: 'Tidak bisa memuat profil dari server.' });
       }
@@ -42,9 +47,36 @@ export default function Editor() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ---------- Ubah satu field ----------
+  // ---------- Antrean offline: kirim ulang saat online (#14) ----------
+  useEffect(() => {
+    async function flush() {
+      for (const item of await idbAll('queue')) {
+        try {
+          await api(item.path, { method: item.method, body: item.body });
+          await idbDelete('queue', item.id);
+          setMsg({ type: 'success', text: 'Perubahan saat offline sudah terkirim.' });
+        } catch (err) {
+          if (!(err instanceof ApiError)) return;          // masih offline, coba lagi nanti
+          await idbDelete('queue', item.id);              // ditolak server: buang, beri tahu alasannya
+          setMsg({ type: 'danger', text: 'Perubahan offline ditolak: ' + err.message });
+        }
+      }
+    }
+    flush();
+    window.addEventListener('online', flush);
+    return () => window.removeEventListener('online', flush);
+  }, []);
+
+  // ---------- Ubah satu field + simpan draft dengan debounce (#13, #14) ----------
   function update(name, value) {
-    setForm(prev => ({ ...prev, [name]: value }));
+    const next = { ...form, [name]: value };
+    setForm(next);                                       // Preview ikut berubah otomatis (#13)
+    clearTimeout(draftTimer.current);
+    draftTimer.current = setTimeout(async () => {
+      await idbPut('drafts', { key: 'profile', data: next, savedAt: Date.now() });
+      const jam = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      setDraftStatus(`Draft tersimpan di perangkat · ${jam}`);
+    }, 400);
   }
 
   // ---------- Simpan profil: PUT /api/me/profile (#7) ----------
@@ -58,14 +90,18 @@ export default function Editor() {
       setForm(res.data);
       setErrors({});
       rename(res.data.username);
+      clearTimeout(draftTimer.current);
+      await idbDelete('drafts', 'profile');
+      setDraftStatus('');
       setMsg({ type: 'success', text: 'Profil tersimpan dan sudah tampil di halaman publik.' });
     } catch (err) {
       if (handle401(err)) return;
       if (err instanceof ApiError) {                     // 409 / 422 dari server
         setErrors(err.fields);
         setMsg({ type: 'danger', text: err.message });
-      } else {
-        setMsg({ type: 'danger', text: 'Gagal menyimpan, cek koneksi.' });
+      } else {                                           // jaringan putus -> antrean
+        await idbPut('queue', { method: 'PUT', path: '/me/profile', body });
+        setMsg({ type: 'warning', text: 'Kamu sedang offline. Perubahan disimpan di perangkat dan dikirim otomatis saat online.' });
       }
     }
   }
@@ -142,6 +178,7 @@ export default function Editor() {
           <p className="section-label mb-1">Menu Personal</p>
           <h1 className="h3 fw-bold mb-0">Editor Profil</h1>
         </div>
+        <p className="small text-body-secondary mb-0" aria-live="polite">{draftStatus}</p>
       </div>
       <div aria-live="polite">
         {msg && <div className={`alert alert-${msg.type} py-2`}>{msg.text}</div>}
