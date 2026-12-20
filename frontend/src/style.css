@@ -543,3 +543,22 @@ textarea.form-control { min-height: 96px; padding: 12px 14px; }
 /* Tombol tambahan (Hapus) di pojok kanan atas, di atas lapisan link */
 .profile-card-actions { position: absolute; top: 12px; right: 12px; z-index: 1; display: flex; gap: 8px; }
 .profile-card-actions .icon-btn { background: var(--bg-surface); }
+
+/* ===== MASUK/DAFTAR & 404 (Spesifikasi V2) ===== */
+.auth-page { min-height: calc(100vh - 72px); display: grid; place-items: center; padding: 48px 18px; }
+.auth-card { width: 400px; max-width: 100%; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 20px; }
+.auth-tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--border); }
+.auth-tab { padding: 0 1px 10px; margin-bottom: -1px; border-bottom: 2px solid transparent; font-size: 14px; line-height: 20px; color: var(--text-muted); text-decoration: none; }
+.auth-tab:hover { color: var(--text); }
+.auth-tab.is-active { font-size: 15px; font-weight: 600; color: var(--primary); border-bottom-color: var(--primary); }
+.auth-form { display: flex; flex-direction: column; gap: 20px; }
+.auth-form > .mb-3 { margin-bottom: 0 !important; }
+
+.notfound-page { min-height: calc(100vh - 72px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 48px 18px; text-align: center; }
+.notfound-code { margin: 0; font-size: 96px; line-height: 104px; font-weight: 700; letter-spacing: -0.04em; color: var(--primary); }
+
+@media (max-width: 767.98px) {
+  .auth-page { place-items: start center; }
+  .auth-card { padding: 24px; }
+  .notfound-code { font-size: 72px; line-height: 80px; }
+}
