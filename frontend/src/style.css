@@ -562,3 +562,67 @@ textarea.form-control { min-height: 96px; padding: 12px 14px; }
   .auth-card { padding: 24px; }
   .notfound-code { font-size: 72px; line-height: 80px; }
 }
+
+/* ===== VERSI HP: PROFIL PUBLIK (Spesifikasi V2) ===== */
+@media (max-width: 767.98px) {
+  /* Hero: semua ditumpuk ke bawah dan rata tengah */
+  .profile-hero { padding: 32px 0 36px; }
+  .hero-inner { flex-direction: column; align-items: center; text-align: center; gap: 12px; }
+  .hero-photo { width: 136px; height: 136px; border-width: 5px; }
+  .hero-initials { font-size: 40px; }
+  .hero-id { align-items: center; gap: 12px; }
+  .hero-id .t-display { font-size: 32px; line-height: 40px; }
+  .hero-id .t-role { font-size: 18px; line-height: 26px; }
+  .hero-bio { max-width: none; font-size: 16px; line-height: 26px; }
+  .hero-actions { justify-content: center; margin-top: 0; }
+  .qr-box { margin-top: 8px; padding: 18px 22px 14px; }
+  .qr-img svg { width: 72px; height: 72px; }
+
+  /* Bagian lain: jarak lebih rapat, judul dan paragraf sedikit lebih kecil */
+  .profile-section { padding: 40px 0; }
+  .profile .t-h2 { font-size: 22px; line-height: 30px; }
+  .profile .t-body-l { font-size: 16px; line-height: 28px; }
+
+  /* Kartu proyek: panel gambar di atas, isi di bawah */
+  .project-card { flex-direction: column; }
+  .project-panel { width: 100%; min-height: 0; height: 180px; }
+  .project-body { padding: 22px; }
+
+  /* Tautan & chip: boleh turun baris, jarak 10 px */
+  .link-row, .chip-list { flex-wrap: wrap; gap: 10px; }
+
+  /* Kegiatan mendatang: info di atas, tombol Ingatkan saya di bawah */
+  .event-row { flex-direction: column; align-items: flex-start; gap: 20px; }
+}
+
+/* ===== VERSI HP: EDITOR & DIALOG (Spesifikasi V2) ===== */
+@media (max-width: 767.98px) {
+  /* Judul halaman: status draft pindah ke bawah judul */
+  .page-head { flex-direction: column; align-items: flex-start; gap: 10px; }
+
+  /* Jarak antar-kartu 16 px, padding kartu 18 px */
+  .editor-page, .editor-cols, .editor-main, .editor-side { gap: 16px; }
+  .editor-page .card-v2:not(.preview-card) { padding: 18px; }
+
+  /* Identitas: foto 84 px di baris sendiri, lalu tombol foto, lalu petunjuk */
+  .photo-row { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .editor-avatar { width: 84px; height: 84px; }
+  .photo-buttons { flex-wrap: wrap; gap: 8px; }
+  .field-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* Pilihan tema: grid 2 × 2 */
+  .theme-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* Tombol aksi: ditumpuk, lebar penuh */
+  .form-actions { flex-direction: column; gap: 8px; }
+  .form-actions .btn { width: 100%; }
+
+  /* Baris blok dua tingkat: atas = pegangan · judul · badge, bawah = 4 tombol ikon */
+  .block-row { flex-wrap: wrap; align-items: flex-start; row-gap: 12px; }
+  .block-text { flex: 1; min-width: 0; }
+  .block-row .icon-actions { width: 100%; justify-content: flex-end; gap: 12px; }
+
+  /* Dialog: hampir selebar layar, padding 20 px, tombol tetap rata kanan */
+  .dialog-v2 { width: calc(100% - 36px); padding: 20px; }
+  .pdf-frame { height: 60vh; }
+}
