@@ -64,7 +64,7 @@ export default function Navbar() {
       <a className="skip-link" href="#konten">Lewati ke konten utama</a>
       <nav className="nav-row container-v2" aria-label="Navigasi utama">
         <Link className="brand" to="/">
-          <span className="brand-logo" aria-hidden="true" />
+          <img className="brand-logo" src="/icon-192.png" alt="" width="30" height="30" />
           ProfilKu
         </Link>
 

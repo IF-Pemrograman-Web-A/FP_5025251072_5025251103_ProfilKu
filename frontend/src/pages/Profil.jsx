@@ -1,12 +1,13 @@
 // pages/Profil.jsx - halaman publik /u/:username (#16, #19, #21, #22)
-import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import qrcode from 'qrcode-generator';
+import { Bookmark, BookmarkCheck, ExternalLink, Share2, WifiOff } from 'lucide-react';
 import { api, ApiError, mediaUrl } from '../lib/api.js';
 import { idbGet, idbPut, idbDelete } from '../lib/idb.js';
 import { initials } from '../lib/initials.js';
 import { recordVisit } from '../lib/visits.js';
 import Block from '../components/Block.jsx';
+import NotFound from '../components/NotFound.jsx';
 
 // key={username}: pindah ke profil lain = komponen baru dengan state kosong
 export default function ProfilRoute() {
@@ -27,7 +28,7 @@ function Profil({ username }) {
       .then(res => { if (!batal) setData(res.data); })
       .catch(err => {
         if (batal) return;
-        if (err instanceof ApiError && err.status === 404) setError('Profil tidak ditemukan.');
+        if (err instanceof ApiError && err.status === 404) setError('404');
         else setError('Kamu sedang offline dan profil ini belum pernah dibuka. Coba menu Tersimpan.');
       });
     idbGet('cards', username).then(c => { if (!batal) setSaved(!!c); });
@@ -69,7 +70,15 @@ function Profil({ username }) {
     }
   }
 
-  if (error) return <div className="container-v2 py-5"><h1 className="t-h2">{error}</h1></div>;
+  if (error === '404') return <NotFound />;
+  if (error) return (
+    <div className="container-v2 browse-page">
+      <h1 className="t-h2 mb-0">Profil belum bisa dibuka</h1>
+      <div className="alert-v2 info" role="status">
+        <WifiOff size={20} strokeWidth={2} aria-hidden="true" /><span>{error}</span>
+      </div>
+    </div>
+  );
   if (!data) return <div className="container-v2 py-5"><p role="status">Memuat profil...</p></div>;
 
   const bagian = susunBagian(data.blocks);

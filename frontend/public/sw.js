@@ -1,5 +1,5 @@
 // public/sw.js - Service Worker versi React (SPA). Vite menyalin file ini apa adanya ke dist/.
-const CACHE = 'profilku-v1';
+const CACHE = 'profilku-v2';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (e) => {
