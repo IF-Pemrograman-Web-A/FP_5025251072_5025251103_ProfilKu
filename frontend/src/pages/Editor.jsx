@@ -1,6 +1,7 @@
 // pages/Editor.jsx - editor milik pemilik profil (Deborah, #7-#15)
 // Semua data editor disimpan di sini (satu sumber kebenaran), lalu dibagikan ke anak lewat props.
 import { useEffect, useRef, useState } from 'react';
+import { CircleAlert, CircleCheck, Clock, Info, Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { api, ApiError, uploadFile } from '../lib/api.js';
 import { idbAll, idbDelete, idbGet, idbPut } from '../lib/idb.js';
@@ -10,6 +11,7 @@ import BlockList from '../components/editor/BlockList.jsx';
 import BlockDialog from '../components/editor/BlockDialog.jsx';
 import Preview from '../components/editor/Preview.jsx';
 import StatsCard from '../components/editor/StatsCard.jsx';
+import ConfirmDialog from '../components/editor/ConfirmDialog.jsx';
 
 export default function Editor() {
   const { rename, forget } = useAuth();
@@ -17,7 +19,8 @@ export default function Editor() {
   const [form, setForm] = useState(null);              // #7 isi form identitas
   const [errors, setErrors] = useState({});            // #7 error per field dari server (422/409)
   const [blocks, setBlocks] = useState([]);            // #10 daftar blok
-  const [editing, setEditing] = useState(undefined);   // undefined = dialog tutup, null = tambah, object = edit
+  const [editing, setEditing] = useState(undefined); 
+  const [deleting, setDeleting] = useState(null);      // blok yang akan dihapus (dialog konfirmasi terbuka)  // undefined = dialog tutup, null = tambah, object = edit
   const [msg, setMsg] = useState(null);                // pesan untuk aria-live
   const [draftStatus, setDraftStatus] = useState('');  // #14
   const draftTimer = useRef(null);
@@ -143,16 +146,21 @@ export default function Editor() {
     try { await patchBlock(b.id, { visibility: b.visibility === 'public' ? 'draft' : 'public' }); }
     catch (err) { setMsg({ type: 'danger', text: err.message || 'Gagal, cek koneksi.' }); }
   }
+  // Klik ikon hapus -> buka dialog konfirmasi dulu
+  function removeBlock(b) {
+    setDeleting(b);
+  }
 
-  async function removeBlock(b) {
-    if (!confirm(`Hapus blok "${b.title}"? Tindakan ini tidak bisa dibatalkan.`)) return;
+  // Klik "Hapus" di dialog -> baru benar-benar dihapus di server
+  async function confirmDelete() {
     try {
-      await api(`/blocks/${b.id}`, { method: 'DELETE' });
-      setBlocks(prev => prev.filter(x => x.id !== b.id));
+      await api(`/blocks/${deleting.id}`, { method: 'DELETE' });
+      setBlocks(prev => prev.filter(x => x.id !== deleting.id));
       setMsg({ type: 'success', text: 'Blok dihapus.' });
     } catch (err) {
       setMsg({ type: 'danger', text: err.message || 'Gagal, cek koneksi.' });
     }
+    setDeleting(null);
   }
 
   async function saveBlock(body) {                       // POST (tambah) atau PUT (edit)
@@ -169,40 +177,71 @@ export default function Editor() {
     }
   }
 
-  if (!form) return <p role="status">{msg ? msg.text : 'Memuat editor...'}</p>;
-
+  if (!form) return <div className="container-v2 editor-page"><p role="status">{msg ? msg.text : 'Memuat editor...'}</p></div>;
   return (
-    <>
-      <div className="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div className="container-v2 editor-page">
+      {/* Judul halaman + status draft */}
+      <div className="page-head">
         <div>
-          <p className="section-label mb-1">Menu Personal</p>
-          <h1 className="h3 fw-bold mb-0">Editor Profil</h1>
+          <p className="eyebrow">Menu personal</p>
+          <h1 className="t-h1">Editor Profil</h1>
         </div>
-        <p className="small text-body-secondary mb-0" aria-live="polite">{draftStatus}</p>
+        <p className="draft-status t-small c-muted" aria-live="polite">
+          {draftStatus && <><Clock size={18} strokeWidth={2} aria-hidden="true" /> {draftStatus}</>}
+        </p>
       </div>
-      <div aria-live="polite">
-        {msg && <div className={`alert alert-${msg.type} py-2`}>{msg.text}</div>}
-      </div>
-      <div className="row g-4">
-        <div className="col-lg-7 d-flex flex-column gap-4">
+
+      <div aria-live="polite">{msg && <Pesan msg={msg} />}</div>
+
+      {/* Dua kolom: kiri formulir (640 px), kanan pratinjau + statistik */}
+      <div className="editor-cols">
+        <div className="editor-main">
           <ProfileForm form={form} errors={errors} onChange={update} onSubmit={saveProfile} onUpload={uploadPhoto} />
-          <section className="card card-body gap-2" aria-labelledby="h-blocks">
-            <div className="d-flex justify-content-between align-items-center">
-              <h2 id="h-blocks" className="h5 mb-0">Blok konten</h2>
-              <button className="btn btn-outline-primary btn-sm" type="button" onClick={() => setEditing(null)}>Tambah blok</button>
+
+          <section className="card-v2 card-stack" aria-labelledby="h-blocks">
+            <div className="card-head">
+              <div>
+                <h2 id="h-blocks" className="t-h2">Blok konten</h2>
+                <p className="t-body-s c-muted mt-2 mb-0">Seret untuk mengatur urutan, atau pakai tombol Naik/Turun.</p>
+              </div>
+              <button className="btn btn-primary" type="button" onClick={() => setEditing(null)}>
+                <Plus size={18} strokeWidth={2} aria-hidden="true" /> Tambah blok
+              </button>
             </div>
-            <p className="small text-body-secondary mb-1">Seret untuk mengatur urutan, atau pakai tombol Naik/Turun.</p>
             <BlockList blocks={blocks} onReorder={reorder} onEdit={setEditing} onDelete={removeBlock} onToggle={toggleVisibility} />
           </section>
-          <StatsCard />
         </div>
-        <aside className="col-lg-5" aria-label="Pratinjau">
-          <div className="preview-sticky">
-            <Preview profile={form} blocks={blocks} />
-          </div>
+
+        <aside className="editor-side" aria-label="Pratinjau dan statistik">
+          <Preview profile={form} blocks={blocks} />
+          <StatsCard />
         </aside>
       </div>
+
       {editing !== undefined && <BlockDialog block={editing} onSave={saveBlock} onClose={() => setEditing(undefined)} />}
-    </>
+      {deleting && (
+        <ConfirmDialog title="Hapus blok" confirmLabel="Hapus" onConfirm={confirmDelete} onClose={() => setDeleting(null)}>
+          Hapus blok &ldquo;{deleting.title}&rdquo;? Tindakan ini tidak bisa dibatalkan.
+        </ConfirmDialog>
+      )}
+    </div>
+  );
+}
+
+// Alert sesuai spesifikasi: sukses (hijau), info (biru), error (merah), masing-masing dengan ikon
+const JENIS_ALERT = {
+  success: { kelas: 'sukses', Icon: CircleCheck },
+  info:    { kelas: 'info',   Icon: Info },
+  warning: { kelas: 'info',   Icon: Info },          // offline / antrean: pakai gaya info
+  danger:  { kelas: 'error',  Icon: CircleAlert },
+};
+
+function Pesan({ msg }) {
+  const { kelas, Icon } = JENIS_ALERT[msg.type] || JENIS_ALERT.info;
+  return (
+    <div className={`alert-v2 ${kelas}`}>
+      <Icon size={20} strokeWidth={2} aria-hidden="true" />
+      <span>{msg.text}</span>
+    </div>
   );
 }

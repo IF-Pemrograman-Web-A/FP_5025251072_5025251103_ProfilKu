@@ -45,5 +45,5 @@ function handle_upload(mysqli $conn, array $user): void {
   if (!move_uploaded_file($f['tmp_name'], __DIR__ . '/../' . $path)) {
     api_error(500, 'Gagal menyimpan file');
   }
-  api_json(201, ['data' => ['path' => $path]]);
+  api_json(201, ['data' => ['path' => $path, 'size' => (int)$f['size']]]);   // size dalam byte
 }

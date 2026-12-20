@@ -1,6 +1,6 @@
 // pages/Jelajahi.jsx - daftar profil publik + pencarian (menu Shared)
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Search } from 'lucide-react';
 import { api, ApiError } from '../lib/api.js';
 import { useAuth } from '../lib/AuthContext.jsx';
 import ProfileCard from '../components/ProfileCard.jsx';
@@ -15,8 +15,10 @@ export default function Jelajahi() {
   useEffect(() => {                                     // jalan ulang setiap q atau sort berubah
     const timer = setTimeout(async () => {              // debounce 300 ms
       try {
-        const res = await api(`/profiles?q=${encodeURIComponent(q)}&sort=${sort}`);
-        setProfiles(res.data);
+        // Z–A tidak ada di server: minta A–Z, lalu urutannya dibalik di browser
+        const sortServer = sort === 'nama_za' ? 'nama' : sort;
+        const res = await api(`/profiles?q=${encodeURIComponent(q)}&sort=${sortServer}`);
+        setProfiles(sort === 'nama_za' ? [...res.data].reverse() : res.data);
         setStatus(`${res.data.length} profil ditemukan`);
       } catch (err) {
         setStatus(err instanceof ApiError ? err.message : 'Kamu sedang offline. Buka menu Tersimpan.');
@@ -26,33 +28,46 @@ export default function Jelajahi() {
   }, [q, sort]);
 
   return (
-    <>
-      <h1 className="h3 fw-bold">Jelajahi profil</h1>
-      <form role="search" className="row g-2 my-3" onSubmit={(e) => e.preventDefault()}>
-        <div className="col-md-8">
-          <label className="visually-hidden" htmlFor="q">Cari nama, peran, atau skill</label>
-          <input id="q" className="form-control" placeholder="Cari nama, peran, atau skill" value={q} onChange={(e) => setQ(e.target.value)} />
+    <div className="container-v2 browse-page">
+      <div>
+        <p className="eyebrow">Direktori mahasiswa</p>
+        <h1 className="t-h1">Jelajahi Profil</h1>
+      </div>
+
+      <form role="search" className="browse-controls" onSubmit={(e) => e.preventDefault()}>
+        <div className="browse-search">
+          <label className="form-label" htmlFor="q">Cari profil</label>
+          <div className="input-icon">
+            <Search size={20} strokeWidth={2} aria-hidden="true" />
+            <input id="q" className="form-control" type="search" placeholder="Cari nama, username, atau peran"
+              value={q} onChange={(e) => setQ(e.target.value)} />
+          </div>
         </div>
-        <div className="col-md-4">
-          <label className="visually-hidden" htmlFor="sort">Urutkan</label>
+        <div className="browse-sort">
+          <label className="form-label" htmlFor="sort">Urutkan</label>
           <select id="sort" className="form-select" value={sort} onChange={(e) => setSort(e.target.value)}>
-            <option value="nama">Nama A-Z</option>
-            <option value="terbaru">Terbaru diperbarui</option>
+            <option value="nama">Nama (A–Z)</option>
+            <option value="nama_za">Nama (Z–A)</option>
+            <option value="terbaru">Terbaru</option>
           </select>
         </div>
       </form>
-      <p className="small text-body-secondary" aria-live="polite">{status}</p>
-      <div className="row g-3">
-        {profiles.map(p => (
-          <div className="col-md-6 col-lg-4" key={p.username}>
-            <ProfileCard profile={p} mine={p.username === username}>
-              {p.username === username
-                ? <Link className="btn btn-sm btn-outline-primary" to="/editor">Edit</Link>
-                : <Link className="btn btn-sm btn-primary" to={`/u/${p.username}`}>Lihat profil</Link>}
-            </ProfileCard>
-          </div>
-        ))}
-      </div>
-    </>
+
+      {/* Jumlah hasil hanya untuk screen reader; yang terlihat cukup kartunya */}
+      <p className="visually-hidden" aria-live="polite">{status}</p>
+
+      {profiles.length === 0 && status !== 'Memuat...' ? (
+        <p className="browse-empty t-body c-muted">
+          {q ? <>Tidak ada profil yang cocok dengan &lsquo;{q}&rsquo;.</> : status}
+        </p>
+      ) : (
+        <div className="card-grid">
+          {profiles.map(p => (
+            <ProfileCard key={p.username} profile={p} mine={p.username === username}
+              to={p.username === username ? '/editor' : `/u/${p.username}`} />
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

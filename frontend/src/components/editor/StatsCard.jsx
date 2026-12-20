@@ -12,20 +12,21 @@ export default function StatsCard() {
     api('/me/stats').then(res => setStats(res.data)).catch(() => setError('Statistik belum bisa dimuat.'));
   }, []);
 
-  if (error) return <p className="small text-body-secondary">{error}</p>;
-  if (!stats) return <p className="small text-body-secondary">Memuat...</p>;
+  if (error) return <section className="card-v2"><p className="t-small c-muted mb-0">{error}</p></section>;
+  if (!stats) return <section className="card-v2"><p className="t-small c-muted mb-0">Memuat statistik...</p></section>;
 
   const max = Math.max(1, ...stats.days.map(d => d.views));
   const label = 'Kunjungan per hari: ' + stats.days.map(d => `${d.date} ${d.views}`).join(', ');
   return (
-    <section className="card card-body" aria-labelledby="h-stats">
-      <h2 id="h-stats" className="h6">Statistik 7 hari</h2>
-      <p className="mb-2">{stats.views} kunjungan · {stats.clicks} klik link</p>
-      <div className="bars" role="img" aria-label={label}>
+    <section className="card-v2 stats-card" aria-labelledby="h-stats">
+      <h2 id="h-stats" className="t-h2">Statistik kunjungan</h2>
+      <p className="t-small c-muted mb-0">7 hari terakhir · {stats.views} kunjungan · {stats.clicks} klik link</p>
+      <div className="stats-chart" role="img" aria-label={label}>
         {stats.days.map(d => (
-          <div className="bar-col" key={d.date}>
-            <div className="bar" style={{ height: `${(d.views / max) * 80}%` }} />
-            <span className="small">{HARI[new Date(d.date + 'T00:00:00').getDay()]}</span>
+          <div className="stats-col" key={d.date}>
+            <span className="t-label-s c-muted">{d.views}</span>
+            <div className="stats-bar" style={{ height: `${(d.views / max) * 130}px` }} />
+            <span className="t-small c-muted">{HARI[new Date(d.date + 'T00:00:00').getDay()]}</span>
           </div>
         ))}
       </div>

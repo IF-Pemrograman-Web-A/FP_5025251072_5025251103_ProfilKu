@@ -101,6 +101,7 @@ function block_json(array $r): array {
     'image_alt'  => $r['image_alt'],
     'doc_path'   => $r['doc_path'] ?? null,
     'doc_name'   => $r['doc_name'] ?? null,
+    'doc_size'   => isset($r['doc_size']) ? (int)$r['doc_size'] : null,
     'event_at'   => iso($r['event_at']),
     'position'   => (int)$r['position'],
     'visibility' => $r['visibility'],

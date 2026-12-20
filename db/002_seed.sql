@@ -1,23 +1,100 @@
--- 002_seed.sql : data contoh. Password semua akun: rahasia123
+-- Password semua akun: rahasia123. Boleh dijalankan ulang.
 SET NAMES utf8mb4;
 
-INSERT INTO users (id, email, username, password_hash) VALUES
-(1, 'nadia@contoh.id', 'nadia', '$2y$10$pHE0oHeLvl1s/WBp/.Ji4ephL585nhiUQbrbNt.H.1fV42MBsPmda'),
-(2, 'rizky@contoh.id', 'rizky', '$2y$10$pHE0oHeLvl1s/WBp/.Ji4ephL585nhiUQbrbNt.H.1fV42MBsPmda'),
-(3, 'salma@contoh.id', 'salma', '$2y$10$pHE0oHeLvl1s/WBp/.Ji4ephL585nhiUQbrbNt.H.1fV42MBsPmda');
+-- 0. Bersihkan akun contoh ini kalau sudah pernah dibuat
+DELETE FROM blocks   WHERE user_id IN (SELECT id FROM users WHERE username IN ('aurel','bima','citra','dimas','eka','fajar','gita','zaki'));
+DELETE FROM profiles WHERE user_id IN (SELECT id FROM users WHERE username IN ('aurel','bima','citra','dimas','eka','fajar','gita','zaki'));
+DELETE FROM users    WHERE username IN ('aurel','bima','citra','dimas','eka','fajar','gita','zaki');
 
+-- 1. aurel (Grafit): nama panjang, banyak tautan, 2 proyek, agenda, blok draft
+INSERT INTO users (email, username, password_hash) VALUES
+('aurel@contoh.id', 'aurel', '$2y$10$pHE0oHeLvl1s/WBp/.Ji4ephL585nhiUQbrbNt.H.1fV42MBsPmda');
+SET @u = LAST_INSERT_ID();
 INSERT INTO profiles (user_id, display_name, headline, bio, theme) VALUES
-(1, 'Nadia Prameswari', 'Web developer', 'Mahasiswa Informatika. Suka membangun web yang rapi dan mudah diakses.', 'indigo'),
-(2, 'Rizky Aditya', 'UI/UX designer', 'Mendesain aplikasi yang mudah dipakai semua orang.', 'hutan'),
-(3, 'Salma Wulandari', 'Data analyst', 'Mengubah data jadi cerita yang bisa dipahami.', 'senja');
-
+(@u, 'Aurelia Kusumawardhani Putri', 'Full-stack developer & mentor bootcamp',
+ 'Membangun aplikasi web dari ide sampai deploy.\nSekarang aktif mengajar React dan PHP untuk pemula.', 'grafit');
 INSERT INTO blocks (user_id, type, title, content, url, event_at, position, visibility) VALUES
-(1, 'about',   'Tentang saya', 'Aktif di himpunan dan suka ikut lomba pengembangan web.', NULL, NULL, 1, 'public'),
-(1, 'link',    'Portofolio GitHub', NULL, 'https://github.com', NULL, 2, 'public'),
-(1, 'project', 'Todo App PWA', 'Aplikasi todo dengan PHP, MySQL, REST API, dan mode offline.', NULL, NULL, 3, 'public'),
-(1, 'agenda',  'Presentasi final lomba', 'Aula Informatika', NULL, '2026-12-20 09:00:00', 4, 'public'),
-(1, 'skill',   'Skill', 'PHP, MySQL, JavaScript, PWA', NULL, NULL, 5, 'draft'),
-(2, 'about',   'Tentang saya', 'Desainer yang senang riset pengguna.', NULL, NULL, 1, 'public'),
-(2, 'skill',   'Skill', 'Figma, Riset, Prototipe', NULL, NULL, 2, 'public'),
-(3, 'about',   'Tentang saya', 'Analis data yang suka visualisasi.', NULL, NULL, 1, 'public'),
-(3, 'skill',   'Skill', 'Python, SQL, Power BI', NULL, NULL, 2, 'public');
+(@u, 'about',   'Tentang saya', 'Lulusan bootcamp yang sekarang balik jadi mentor. Senang membantu orang menulis kode pertamanya.', NULL, NULL, 1, 'public'),
+(@u, 'project', 'ProfilKu', 'Aplikasi halaman profil dengan React, PHP native, dan MySQL. Bisa dibuka offline sebagai PWA.', NULL, NULL, 2, 'public'),
+(@u, 'link',    'GitHub', NULL, 'https://github.com', NULL, 3, 'public'),
+(@u, 'link',    'LinkedIn', NULL, 'https://www.linkedin.com', NULL, 4, 'public'),
+(@u, 'project', 'Kasir Warung', 'Aplikasi kasir sederhana untuk UMKM: stok barang, transaksi harian, dan laporan bulanan.', NULL, NULL, 5, 'public'),
+(@u, 'link',    'Portofolio', NULL, 'https://example.com', NULL, 6, 'public'),
+(@u, 'skill',   'Skill', 'React, PHP, MySQL, REST API, Git, Figma', NULL, NULL, 7, 'public'),
+(@u, 'agenda',  'Kelas React untuk pemula', 'Online lewat Zoom', NULL, '2027-01-16 10:00:00', 8, 'public'),
+(@u, 'about',   'Catatan pribadi', 'Blok ini draft, jadi tidak boleh muncul di halaman publik.', NULL, NULL, 9, 'draft');
+
+-- 2. bima (Hutan): profil lengkap biasa
+INSERT INTO users (email, username, password_hash) VALUES
+('bima@contoh.id', 'bima', '$2y$10$pHE0oHeLvl1s/WBp/.Ji4ephL585nhiUQbrbNt.H.1fV42MBsPmda');
+SET @u = LAST_INSERT_ID();
+INSERT INTO profiles (user_id, display_name, headline, bio, theme) VALUES
+(@u, 'Bima Sakti', 'Mobile developer (Flutter)', 'Membuat aplikasi Android dan iOS dari satu kode.', 'hutan');
+INSERT INTO blocks (user_id, type, title, content, url, event_at, position, visibility) VALUES
+(@u, 'about',   'Tentang saya', 'Suka aplikasi yang ringan dan cepat, bahkan di HP murah.', NULL, NULL, 1, 'public'),
+(@u, 'project', 'Jadwal Kuliah', 'Aplikasi pengingat jadwal kuliah dengan notifikasi 15 menit sebelum kelas.', NULL, NULL, 2, 'public'),
+(@u, 'skill',   'Skill', 'Flutter, Dart, Firebase', NULL, NULL, 3, 'public'),
+(@u, 'link',    'Play Store', NULL, 'https://play.google.com', NULL, 4, 'public');
+
+-- 3. citra (Senja): TANPA peran, bio, dan blok -> uji kartu & profil kosong
+INSERT INTO users (email, username, password_hash) VALUES
+('citra@contoh.id', 'citra', '$2y$10$pHE0oHeLvl1s/WBp/.Ji4ephL585nhiUQbrbNt.H.1fV42MBsPmda');
+SET @u = LAST_INSERT_ID();
+INSERT INTO profiles (user_id, display_name, headline, bio, theme) VALUES
+(@u, 'Citra Lestari', '', '', 'senja');
+
+-- 4. dimas (Indigo): dua kegiatan mendatang
+INSERT INTO users (email, username, password_hash) VALUES
+('dimas@contoh.id', 'dimas', '$2y$10$pHE0oHeLvl1s/WBp/.Ji4ephL585nhiUQbrbNt.H.1fV42MBsPmda');
+SET @u = LAST_INSERT_ID();
+INSERT INTO profiles (user_id, display_name, headline, bio, theme) VALUES
+(@u, 'Dimas Pratama', 'Mahasiswa Teknik Biomedik', 'Tertarik pada alat kesehatan yang terjangkau.', 'indigo');
+INSERT INTO blocks (user_id, type, title, content, url, event_at, position, visibility) VALUES
+(@u, 'about',  'Tentang saya', 'Sedang mengembangkan sensor detak jantung berbasis mikrokontroler.', NULL, NULL, 1, 'public'),
+(@u, 'agenda', 'Seminar alat kesehatan', 'Gedung Riset Lantai 3', NULL, '2027-01-09 13:00:00', 2, 'public'),
+(@u, 'agenda', 'Pameran inovasi mahasiswa', 'Hall Utama Kampus', NULL, '2027-02-03 09:30:00', 3, 'public');
+
+-- 5. eka (Grafit): skill sangat banyak -> chip turun baris
+INSERT INTO users (email, username, password_hash) VALUES
+('eka@contoh.id', 'eka', '$2y$10$pHE0oHeLvl1s/WBp/.Ji4ephL585nhiUQbrbNt.H.1fV42MBsPmda');
+SET @u = LAST_INSERT_ID();
+INSERT INTO profiles (user_id, display_name, headline, bio, theme) VALUES
+(@u, 'Eka Putri Ramadhani', 'Machine learning engineer', 'Melatih model, lalu membuatnya benar-benar dipakai orang.', 'grafit');
+INSERT INTO blocks (user_id, type, title, content, url, event_at, position, visibility) VALUES
+(@u, 'skill',   'Skill', 'Python, PyTorch, TensorFlow, scikit-learn, Pandas, NumPy, SQL, Docker, FastAPI, Git, Linux, OpenCV, Power BI, Statistika, Komunikasi', NULL, NULL, 1, 'public'),
+(@u, 'project', 'Deteksi Kantuk Pengemudi', 'Model computer vision yang memberi peringatan sebelum pengemudi tertidur.', NULL, NULL, 2, 'public');
+
+-- 6. fajar (Hutan): teks panjang beberapa paragraf
+INSERT INTO users (email, username, password_hash) VALUES
+('fajar@contoh.id', 'fajar', '$2y$10$pHE0oHeLvl1s/WBp/.Ji4ephL585nhiUQbrbNt.H.1fV42MBsPmda');
+SET @u = LAST_INSERT_ID();
+INSERT INTO profiles (user_id, display_name, headline, bio, theme) VALUES
+(@u, 'Fajar Nugroho', 'Ketua Himpunan Mahasiswa Informatika', 'Organisasi, acara, dan sedikit ngoding.', 'hutan');
+INSERT INTO blocks (user_id, type, title, content, url, event_at, position, visibility) VALUES
+(@u, 'about', 'Tentang saya',
+ 'Saya mulai aktif di himpunan sejak semester dua. Awalnya hanya jadi panitia konsumsi, lalu pelan-pelan belajar mengelola acara besar.\n\nSekarang saya fokus membuat program kerja yang benar-benar membantu mahasiswa baru: kelas dasar pemrograman, mentoring tugas besar, dan forum berbagi pengalaman magang.\n\nDi luar organisasi, saya suka membuat bot kecil untuk mengotomatiskan pekerjaan yang berulang.',
+ NULL, NULL, 1, 'public'),
+(@u, 'skill', 'Skill', 'Manajemen acara, Public speaking, Python', NULL, NULL, 2, 'public');
+
+-- 7. gita (Senja): banyak tautan -> tombol turun baris
+INSERT INTO users (email, username, password_hash) VALUES
+('gita@contoh.id', 'gita', '$2y$10$pHE0oHeLvl1s/WBp/.Ji4ephL585nhiUQbrbNt.H.1fV42MBsPmda');
+SET @u = LAST_INSERT_ID();
+INSERT INTO profiles (user_id, display_name, headline, bio, theme) VALUES
+(@u, 'Gita Maharani', 'Content writer & copywriter', 'Menulis kata-kata yang membuat orang berhenti menggulir.', 'senja');
+INSERT INTO blocks (user_id, type, title, content, url, event_at, position, visibility) VALUES
+(@u, 'about', 'Tentang saya', 'Menulis untuk brand lokal, blog teknologi, dan media sosial kampus.', NULL, NULL, 1, 'public'),
+(@u, 'link',  'Blog pribadi', NULL, 'https://example.com', NULL, 2, 'public'),
+(@u, 'link',  'Medium', NULL, 'https://medium.com', NULL, 3, 'public'),
+(@u, 'link',  'Instagram', NULL, 'https://www.instagram.com', NULL, 4, 'public'),
+(@u, 'link',  'LinkedIn', NULL, 'https://www.linkedin.com', NULL, 5, 'public');
+
+-- 8. zaki (Indigo): huruf Z untuk uji urutan A-Z / Z-A
+INSERT INTO users (email, username, password_hash) VALUES
+('zaki@contoh.id', 'zaki', '$2y$10$pHE0oHeLvl1s/WBp/.Ji4ephL585nhiUQbrbNt.H.1fV42MBsPmda');
+SET @u = LAST_INSERT_ID();
+INSERT INTO profiles (user_id, display_name, headline, bio, theme) VALUES
+(@u, 'Zaki Ramadhan', 'Game developer', 'Membuat game puzzle kecil yang bisa dimainkan di browser.', 'indigo');
+INSERT INTO blocks (user_id, type, title, content, url, event_at, position, visibility) VALUES
+(@u, 'project', 'Lorong Cahaya', 'Game puzzle memantulkan sinar laser lewat cermin untuk membuka pintu.', NULL, NULL, 1, 'public'),
+(@u, 'skill',   'Skill', 'JavaScript, Canvas API, Godot', NULL, NULL, 2, 'public');

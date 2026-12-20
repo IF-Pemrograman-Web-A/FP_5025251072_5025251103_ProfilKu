@@ -46,7 +46,11 @@ function validate_block(array $in): array {
   $out['doc_name'] = clean_text($in['doc_name'] ?? null, 160, 'doc_name', $err);
   if ($doc && !$out['doc_name']) $out['doc_name'] = 'Dokumen pendukung';
   if (!$doc) $out['doc_name'] = null;
-  if ($img && $doc) $err['doc_path'] = 'pilih salah satu: gambar atau PDF';
+  
+  // Ukuran PDF (byte) dari jawaban POST /api/media, hanya dipakai untuk ditampilkan
+  $size = $in['doc_size'] ?? null;
+  if ($size !== null && (!is_int($size) || $size < 0)) $err['doc_size'] = 'ukuran dokumen tidak valid';
+  $out['doc_size'] = $doc ? $size : null;
 
   $vis = $in['visibility'] ?? 'public';
   if (!in_array($vis, VISIBILITIES, true)) $err['visibility'] = 'pilih: public atau draft';
@@ -86,10 +90,10 @@ function handle_create_block(mysqli $conn, array $user): void {
   $s->execute();
   $pos = (int)$s->get_result()->fetch_assoc()['next'];      // blok baru di urutan paling bawah
 
-  $s = $conn->prepare("INSERT INTO blocks (user_id, type, title, content, url, image_path, image_alt, doc_path, doc_name, event_at, position, visibility)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-  $s->bind_param("isssssssssis", $uid, $d['type'], $d['title'], $d['content'], $d['url'],
-                 $d['image_path'], $d['image_alt'], $d['doc_path'], $d['doc_name'], $d['event_at'], $pos, $d['visibility']);
+  $s = $conn->prepare("INSERT INTO blocks (user_id, type, title, content, url, image_path, image_alt, doc_path, doc_name, doc_size, event_at, position, visibility)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+  $s->bind_param("issssssssisis", $uid, $d['type'], $d['title'], $d['content'], $d['url'],
+                 $d['image_path'], $d['image_alt'], $d['doc_path'], $d['doc_name'], $d['doc_size'], $d['event_at'], $pos, $d['visibility']);
   $s->execute();
 
   $id = $conn->insert_id;
@@ -99,20 +103,21 @@ function handle_create_block(mysqli $conn, array $user): void {
 
 // PUT /api/blocks/{id} -> ganti seluruh isi blok
 function handle_put_block(mysqli $conn, array $user, string $id): void {
-  $old = load_block($conn, $user, (int)$id);
+  $old = load_block($conn, $user, (int)$id);              // 404 / 403 dicek di sini
   [$d, $err] = validate_block(read_json());
   if ($err) api_error(422, 'Data tidak valid', $err);
 
   $s = $conn->prepare("UPDATE blocks SET type = ?, title = ?, content = ?, url = ?, image_path = ?,
-                       image_alt = ?, doc_path = ?, doc_name = ?, event_at = ?, visibility = ? WHERE id = ?");
-  $s->bind_param("ssssssssssi", $d['type'], $d['title'], $d['content'], $d['url'], $d['image_path'],
-                 $d['image_alt'], $d['doc_path'], $d['doc_name'], $d['event_at'], $d['visibility'], $old['id']);
+                       image_alt = ?, doc_path = ?, doc_name = ?, doc_size = ?, event_at = ?, visibility = ? WHERE id = ?");
+  $s->bind_param("ssssssssissi", $d['type'], $d['title'], $d['content'], $d['url'], $d['image_path'],
+                 $d['image_alt'], $d['doc_path'], $d['doc_name'], $d['doc_size'], $d['event_at'], $d['visibility'], $old['id']);
   $s->execute();
 
+  // File lama dihapus dari folder uploads kalau diganti / dihapus
+  if ($old['image_path'] && $old['image_path'] !== $d['image_path']) delete_upload($old['image_path']);
   if ($old['doc_path'] && $old['doc_path'] !== $d['doc_path']) delete_upload($old['doc_path']);
   api_json(200, ['data' => block_json(load_block($conn, $user, (int)$id))]);
 }
-
 // PATCH /api/blocks/{id} -> hanya position dan/atau visibility
 function handle_patch_block(mysqli $conn, array $user, string $id): void {
   $b  = load_block($conn, $user, (int)$id);
@@ -147,6 +152,7 @@ function handle_delete_block(mysqli $conn, array $user, string $id): void {
   $s = $conn->prepare("DELETE FROM blocks WHERE id = ?");
   $s->bind_param("i", $b['id']);
   $s->execute();
+  delete_upload($b['image_path']);      // foto dan PDF ikut dihapus dari folder uploads
   delete_upload($b['doc_path']);        // foto ikut dihapus dari folder uploads
   api_json(204);
 }
