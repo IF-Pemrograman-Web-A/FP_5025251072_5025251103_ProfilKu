@@ -505,3 +505,41 @@ textarea.form-control { min-height: 96px; padding: 12px 14px; }
 
 /* Video kamera: rasio 7:5, menutupi bingkai */
 .camera-video { display: block; width: 100%; aspect-ratio: 7 / 5; object-fit: cover; border-radius: 8px; background: #0F172A; }
+
+/* ===== JELAJAHI & TERSIMPAN (Spesifikasi V2) ===== */
+.browse-page { padding: 64px 0 80px; min-height: 100vh; display: flex; flex-direction: column; gap: 28px; }
+.browse-controls { display: flex; gap: 24px; }
+.browse-search { flex: 1; }
+.browse-sort { width: 328px; }
+.input-icon { position: relative; }
+.input-icon svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+.input-icon .form-control { padding-left: 44px; }
+.card-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.browse-empty { margin: 0; padding: 48px; text-align: center; }
+
+@media (max-width: 1023.98px) { .card-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 767.98px) {
+  .browse-page { padding-top: 32px; }
+  .browse-controls { flex-direction: column; gap: 16px; }
+  .browse-sort { width: auto; }
+  .card-grid { grid-template-columns: 1fr; }
+}
+
+/* Kartu profil: pita tema 92px, foto 78px menumpang di pita */
+.profile-card { position: relative; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; transition: border-color .15s, box-shadow .15s; }
+.profile-card:hover { border-color: var(--accent); box-shadow: 0 4px 14px rgba(15, 23, 42, .08); }
+.profile-card:has(.card-link:focus-visible) { outline: 3px solid #F59E0B; outline-offset: 2px; }
+.profile-card-band { height: 92px; background: var(--accent-soft); }
+.profile-card-photo { position: absolute; top: 52px; left: 22px; width: 78px; height: 78px; border-radius: 50%; border: 4px solid var(--bg-surface); object-fit: cover; background: var(--accent-soft); }
+.profile-card-initials { display: grid; place-items: center; font-size: 24px; font-weight: 700; color: var(--accent); }
+.profile-card-body { padding: 50px 22px 26px; display: flex; flex-direction: column; gap: 4px; }
+.profile-card-username { color: var(--accent); font-weight: 500; }
+
+/* Stretched link: area klik nama diregangkan menutupi seluruh kartu */
+.card-link { color: var(--text); text-decoration: none; }
+.card-link::after { content: ''; position: absolute; inset: 0; }
+.card-link:focus-visible { outline: none; }
+
+/* Tombol tambahan (Hapus) di pojok kanan atas, di atas lapisan link */
+.profile-card-actions { position: absolute; top: 12px; right: 12px; z-index: 1; display: flex; gap: 8px; }
+.profile-card-actions .icon-btn { background: var(--bg-surface); }

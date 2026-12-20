@@ -24,9 +24,9 @@ export default function App() {
       <main id="konten" tabIndex={-1}>
         <Routes>
           <Route path="/" element={<Navigate to="/jelajahi" replace />} />
-          <Route path="/jelajahi" element={<Wrap><Jelajahi /></Wrap>} />
+          <Route path="/jelajahi" element={<Jelajahi />} />
           <Route path="/u/:username" element={<Profil />} />
-          <Route path="/tersimpan" element={<Wrap><Tersimpan /></Wrap>} />
+          <Route path="/tersimpan" element={<Tersimpan />} />
           <Route path="/editor" element={<RequireLogin><Editor /></RequireLogin>} />
           <Route path="/login" element={<Wrap><Login /></Wrap>} />
           <Route path="*" element={<Wrap><h1>Halaman tidak ditemukan</h1></Wrap>} />
