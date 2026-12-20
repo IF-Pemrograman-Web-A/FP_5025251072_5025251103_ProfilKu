@@ -2,7 +2,9 @@
 // Blok Tentang, Proyek, dan Kegiatan boleh punya foto (JPG/PNG) DAN lampiran PDF sekaligus.
 import { useEffect, useRef, useState } from 'react';
 import Field from '../Field.jsx';
+import { CircleAlert, FileText } from 'lucide-react';
 import { mediaUrl, uploadFile, uploadMedia } from '../../lib/api.js';
+import PdfDialog from '../PdfDialog.jsx';
 
 const EMPTY = { type: 'about', title: '', content: '', url: '', event_at: '', image_path: null, image_alt: '',
   doc_path: null, doc_name: '', doc_size: null, visibility: 'public' };
@@ -17,6 +19,8 @@ export default function BlockDialog({ block, onSave, onClose }) {
     block ? { ...EMPTY, ...block, event_at: block.event_at?.slice(0, 16) || '' } : EMPTY);
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(null);              // null | 'image' | 'doc' = sedang mengunggah apa
+    // Ada error dari server / isian? (error upload file tidak dihitung, karena sudah tampil di bawah kolomnya)
+  const adaErrorForm = errors._form || Object.entries(errors).some(([k, v]) => v && k !== 'image_path' && k !== 'doc_path');
 
   useEffect(() => { ref.current.showModal(); }, []);  // buka sebagai modal saat komponen muncul
   const set = (name) => (e) => setForm(f => ({ ...f, [name]: e.target.value }));
@@ -82,9 +86,15 @@ export default function BlockDialog({ block, onSave, onClose }) {
   }
 
   return (
-    <dialog ref={ref} onClose={onClose} aria-labelledby="bd-title">
-      <form className="p-4 d-flex flex-column gap-3" noValidate onSubmit={submit}>
-        <h2 id="bd-title" className="h5 mb-0">{block ? 'Edit blok' : 'Tambah blok'}</h2>
+    <dialog ref={ref} className="dialog-v2" onClose={onClose} aria-labelledby="bd-title">
+      <form className="dialog-form" noValidate onSubmit={submit}>
+        <h2 id="bd-title" className="t-h2">{block ? 'Edit blok' : 'Tambah blok'}</h2>
+        {adaErrorForm && (
+          <div className="alert-v2 error" role="alert">
+            <CircleAlert size={20} strokeWidth={2} aria-hidden="true" />
+            <span>{errors._form || 'Blok belum tersimpan. Periksa kolom yang ditandai.'}</span>
+          </div>
+        )}
         <div>
           <label className="form-label" htmlFor="bd-type">Jenis blok</label>
           <select id="bd-type" className="form-select" value={form.type} onChange={set('type')}>
@@ -104,7 +114,7 @@ export default function BlockDialog({ block, onSave, onClose }) {
           <div>
             <span className="form-label d-block" id="bd-image-label">{form.type === 'project' ? 'Foto proyek' : 'Foto'} (JPG atau PNG)</span>
             <div className="file-row">
-              <label className={`btn btn-light border btn-sm mb-0${busy ? ' disabled' : ''}`} htmlFor="bd-image">
+              <label className={`file-pick${busy ? ' is-disabled' : ''}`} htmlFor="bd-image">
                 {busy === 'image' ? 'Mengunggah…' : 'Pilih file'}
               </label>
               {form.image_path
@@ -127,8 +137,9 @@ export default function BlockDialog({ block, onSave, onClose }) {
             <div className="file-row">
               {form.doc_path ? (
                 <>
-                  <span className="file-row-name text-body">📄 {form.doc_name || 'Dokumen'}.pdf</span>
-                  <a className="btn btn-outline-primary btn-sm" href={mediaUrl(form.doc_path)} target="_blank" rel="noopener">Pratinjau</a>
+                  <FileText className="file-row-icon" size={18} strokeWidth={2} aria-hidden="true" />
+                  <span className="file-row-name text-body">{form.doc_name || 'Dokumen'}.pdf</span>
+                  <button className="btn btn-outline-primary btn-sm" type="button" onClick={() => setPdfOpen(true)}>Pratinjau</button>
                   <button className="btn btn-link btn-sm text-danger" type="button" onClick={removeDoc}>Hapus</button>
                 </>
               ) : (
@@ -153,12 +164,12 @@ export default function BlockDialog({ block, onSave, onClose }) {
             <option value="draft">Draft (privat)</option>
           </select>
         </div>
-        {errors._form && <div className="alert alert-danger py-2" role="alert">{errors._form}</div>}
-        <div className="d-flex justify-content-end gap-2">
-          <button className="btn btn-outline-secondary" type="button" onClick={() => ref.current.close()}>Batal</button>
+        <div className="dialog-actions">
+          <button className="btn btn-outline-primary" type="button" onClick={() => ref.current.close()}>Batal</button>
           <button className="btn btn-primary" type="submit">Simpan blok</button>
         </div>
       </form>
+      {pdfOpen && <PdfDialog path={form.doc_path} name={form.doc_name} size={form.doc_size} onClose={() => setPdfOpen(false)} />}
     </dialog>
   );
 }

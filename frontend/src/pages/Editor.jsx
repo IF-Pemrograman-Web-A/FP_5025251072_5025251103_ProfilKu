@@ -11,6 +11,7 @@ import BlockList from '../components/editor/BlockList.jsx';
 import BlockDialog from '../components/editor/BlockDialog.jsx';
 import Preview from '../components/editor/Preview.jsx';
 import StatsCard from '../components/editor/StatsCard.jsx';
+import ConfirmDialog from '../components/editor/ConfirmDialog.jsx';
 
 export default function Editor() {
   const { rename, forget } = useAuth();
@@ -18,7 +19,8 @@ export default function Editor() {
   const [form, setForm] = useState(null);              // #7 isi form identitas
   const [errors, setErrors] = useState({});            // #7 error per field dari server (422/409)
   const [blocks, setBlocks] = useState([]);            // #10 daftar blok
-  const [editing, setEditing] = useState(undefined);   // undefined = dialog tutup, null = tambah, object = edit
+  const [editing, setEditing] = useState(undefined); 
+  const [deleting, setDeleting] = useState(null);      // blok yang akan dihapus (dialog konfirmasi terbuka)  // undefined = dialog tutup, null = tambah, object = edit
   const [msg, setMsg] = useState(null);                // pesan untuk aria-live
   const [draftStatus, setDraftStatus] = useState('');  // #14
   const draftTimer = useRef(null);
@@ -144,16 +146,21 @@ export default function Editor() {
     try { await patchBlock(b.id, { visibility: b.visibility === 'public' ? 'draft' : 'public' }); }
     catch (err) { setMsg({ type: 'danger', text: err.message || 'Gagal, cek koneksi.' }); }
   }
+  // Klik ikon hapus -> buka dialog konfirmasi dulu
+  function removeBlock(b) {
+    setDeleting(b);
+  }
 
-  async function removeBlock(b) {
-    if (!confirm(`Hapus blok "${b.title}"? Tindakan ini tidak bisa dibatalkan.`)) return;
+  // Klik "Hapus" di dialog -> baru benar-benar dihapus di server
+  async function confirmDelete() {
     try {
-      await api(`/blocks/${b.id}`, { method: 'DELETE' });
-      setBlocks(prev => prev.filter(x => x.id !== b.id));
+      await api(`/blocks/${deleting.id}`, { method: 'DELETE' });
+      setBlocks(prev => prev.filter(x => x.id !== deleting.id));
       setMsg({ type: 'success', text: 'Blok dihapus.' });
     } catch (err) {
       setMsg({ type: 'danger', text: err.message || 'Gagal, cek koneksi.' });
     }
+    setDeleting(null);
   }
 
   async function saveBlock(body) {                       // POST (tambah) atau PUT (edit)
@@ -212,6 +219,11 @@ export default function Editor() {
       </div>
 
       {editing !== undefined && <BlockDialog block={editing} onSave={saveBlock} onClose={() => setEditing(undefined)} />}
+      {deleting && (
+        <ConfirmDialog title="Hapus blok" confirmLabel="Hapus" onConfirm={confirmDelete} onClose={() => setDeleting(null)}>
+          Hapus blok &ldquo;{deleting.title}&rdquo;? Tindakan ini tidak bisa dibatalkan.
+        </ConfirmDialog>
+      )}
     </div>
   );
 }

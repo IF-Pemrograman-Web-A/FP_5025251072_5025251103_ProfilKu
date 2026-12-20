@@ -1,6 +1,7 @@
 // components/editor/CameraDialog.jsx - ambil foto dari kamera (#9), hasilnya dikirim ke onCapture(file)
 // Foto BELUM diunggah di sini: ProfileForm membuka PhotoDialog dulu untuk crop + konfirmasi.
 import { useEffect, useRef } from 'react';
+import { Camera } from 'lucide-react';
 
 export default function CameraDialog({ onCapture, onClose }) {
   const dialogRef = useRef(null);
@@ -28,18 +29,20 @@ export default function CameraDialog({ onCapture, onClose }) {
   }
 
   return (
-    <dialog ref={dialogRef} onClose={onClose} aria-labelledby="cam-title">
-      <div className="p-4 d-flex flex-column gap-3">
-        <h2 id="cam-title" className="h5 mb-0">Ambil foto profil</h2>
+    <dialog ref={dialogRef} className="dialog-v2" onClose={onClose} aria-labelledby="cam-title">
+      <div className="dialog-form">
+        <h2 id="cam-title" className="t-h2">Ambil foto profil</h2>
         <div className="camera-frame">
-          <video ref={videoRef} className="w-100 rounded bg-dark" autoPlay playsInline muted />
+          <video ref={videoRef} className="camera-video" autoPlay playsInline muted />
           <div className="camera-guide" aria-hidden="true" />
         </div>
         <canvas ref={canvasRef} hidden />
-        <p className="form-text mb-0">Posisikan wajah di dalam lingkaran. Setelah memotret, kamu bisa mengatur atau mengulang foto.</p>
-        <div className="d-flex justify-content-end gap-2">
-          <button className="btn btn-outline-secondary" type="button" onClick={() => dialogRef.current.close()}>Tutup</button>
-          <button className="btn btn-primary" type="button" onClick={capture}>Ambil foto</button>
+        <p className="t-body-s c-muted mb-0">Posisikan wajah di dalam lingkaran. Setelah memotret, kamu bisa mengatur atau mengulang foto.</p>
+        <div className="dialog-actions">
+          <button className="btn btn-outline-primary" type="button" onClick={() => dialogRef.current.close()}>Tutup</button>
+          <button className="btn btn-primary" type="button" onClick={capture}>
+            <Camera size={18} strokeWidth={2} aria-hidden="true" /> Ambil foto
+          </button>
         </div>
       </div>
     </dialog>
