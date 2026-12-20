@@ -1,4 +1,4 @@
-// pages/Editor.jsx - editor milik pemilik profil (Deborah, #7-#12)
+// pages/Editor.jsx - editor milik pemilik profil (Deborah, #7-#13)
 // Semua data editor disimpan di sini (satu sumber kebenaran), lalu dibagikan ke anak lewat props.
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -7,6 +7,7 @@ import { useAuth } from '../lib/AuthContext.jsx';
 import ProfileForm from '../components/editor/ProfileForm.jsx';
 import BlockList from '../components/editor/BlockList.jsx';
 import BlockDialog from '../components/editor/BlockDialog.jsx';
+import Preview from '../components/editor/Preview.jsx';
 import StatsCard from '../components/editor/StatsCard.jsx';
 
 export default function Editor() {
@@ -157,7 +158,8 @@ export default function Editor() {
             <BlockList blocks={blocks} onReorder={reorder} onEdit={setEditing} onDelete={removeBlock} onToggle={toggleVisibility} />
           </section>
         </div>
-        <aside className="col-lg-5 d-flex flex-column gap-4" aria-label="Statistik">
+        <aside className="col-lg-5 d-flex flex-column gap-4" aria-label="Pratinjau dan statistik">
+          <Preview profile={form} blocks={blocks} />
           <StatsCard />
         </aside>
       </div>
