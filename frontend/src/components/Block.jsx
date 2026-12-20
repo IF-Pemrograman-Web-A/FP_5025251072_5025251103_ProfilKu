@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { mediaUrl } from '../lib/api.js';
 import { addReminder, isReminded } from '../lib/reminders.js';
 
-export default function Block({ block: b, owner, url, onMessage, onLinkClick }) {
+export default function Block({ block: b, owner, url, onMessage, onLinkClick, preview = false }) {
   const reminderId = `${owner.username}-${b.id}`;
   const [reminded, setReminded] = useState(false);
   const [upcoming] = useState(() => !!b.event_at && new Date(b.event_at).getTime() > Date.now());
@@ -23,7 +23,7 @@ export default function Block({ block: b, owner, url, onMessage, onLinkClick }) 
   }
 
   if (b.type === 'link') {
-    return <a className="btn btn-accent" href={b.url} target="_blank" rel="noopener" onClick={onLinkClick}>{b.title}</a>;
+    return <a className="btn btn-accent" href={b.url} target="_blank" rel="noopener" onClick={preview ? (e) => e.preventDefault() : onLinkClick}>{b.title}</a>;
   }
 
   return (
@@ -34,16 +34,28 @@ export default function Block({ block: b, owner, url, onMessage, onLinkClick }) 
           {(b.content || '').split(',').map(s => s.trim()).filter(Boolean).map(s => <li key={s} className="skill-chip">{s}</li>)}
         </ul>
       )}
-      {b.type === 'project' && b.image_path && (
+      {b.image_path && (
         <img className="img-fluid rounded mb-2" src={mediaUrl(b.image_path)} alt={b.image_alt || ''} loading="lazy" />
       )}
       {b.type !== 'skill' && b.content && <p className="mb-2" style={{ whiteSpace: 'pre-line' }}>{b.content}</p>}
+            {b.doc_path && (
+        <div className="d-flex flex-column gap-2 mb-2">
+          {!preview && (
+            <iframe className="doc-frame d-none d-md-block" src={mediaUrl(b.doc_path) + '#view=FitH'}
+              title={`Pratinjau dokumen ${b.doc_name || ''}`} loading="lazy" />
+          )}
+          <a className="btn btn-outline-accent btn-sm align-self-start" href={mediaUrl(b.doc_path)} target="_blank" rel="noopener"
+            onClick={preview ? (e) => e.preventDefault() : undefined}>
+            📄 {b.doc_name || 'Dokumen pendukung'} (PDF)
+          </a>
+        </div>
+      )}
       {b.type === 'agenda' && b.event_at && (
         <div className="d-flex flex-wrap align-items-center gap-2">
           <time dateTime={b.event_at} className="small fw-semibold">
             {new Date(b.event_at).toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'short' })}
           </time>
-          {upcoming && (
+          {upcoming && !preview && (
             <button className="btn btn-sm btn-outline-accent" type="button" onClick={remind} disabled={reminded}
               aria-label={reminded ? `Pengingat aktif untuk ${b.title}` : `Ingatkan saya tentang ${b.title}`}>
               {reminded ? 'Aktif' : 'Ingatkan'}

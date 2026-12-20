@@ -3,6 +3,7 @@ const TOKEN = 'rupa_token';
 export const getToken = () => localStorage.getItem(TOKEN);
 export const setToken = (t) => localStorage.setItem(TOKEN, t);
 export const clearToken = () => { localStorage.removeItem(TOKEN); localStorage.removeItem('rupa_user'); };
+               // batas dalam MB: dokumen 10, gambar (sudah dikompres) 2
 
 // Error dari API membawa status (401, 422, ...) dan error per field
 export class ApiError extends Error {
@@ -42,7 +43,8 @@ export const mediaUrl = (path) => (path ? '/' + path : null);
 
 // Upload foto (#8): cek ukuran di browser dulu, lalu kirim sebagai multipart/form-data
 export async function uploadFile(file, purpose) {
-  if (file.size > 2 * 1024 * 1024) throw new ApiError(413, 'File terlalu besar (maksimal 2 MB)');
+  const max = purpose === 'profile' ? 2 : 100;                   // batas dalam MB: dokumen 10, gambar (sudah dikompres) 2
+  if (file.size > max * 1024 * 1024) throw new ApiError(413, `File terlalu besar (maksimal ${max} MB)`);
   const fd = new FormData();
   fd.append('file', file);
   fd.append('purpose', purpose);              // 'profile' atau 'block'
