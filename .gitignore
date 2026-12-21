@@ -170,3 +170,7 @@ Thumbs.db
 # Foto yang diunggah pengguna
 backend/uploads/*
 !backend/uploads/.htaccess
+
+# Folder & zip siap-upload ke hosting (berisi .env, jangan di-commit)
+deploy/
+deploy.zip
