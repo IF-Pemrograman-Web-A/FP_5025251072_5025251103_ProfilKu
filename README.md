@@ -123,3 +123,5 @@ https://profilku.infinityfree.io/
 https://youtu.be/GnY0z929AtQ
 
 ## Penggunaan AI
+https://claude.ai/artifact/QkY5F79Ax1YrpR7hjyZigN
+
