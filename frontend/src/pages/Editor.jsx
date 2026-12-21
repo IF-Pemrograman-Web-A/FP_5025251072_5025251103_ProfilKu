@@ -14,7 +14,8 @@ import StatsCard from '../components/editor/StatsCard.jsx';
 import ConfirmDialog from '../components/editor/ConfirmDialog.jsx';
 
 export default function Editor() {
-  const { rename, forget } = useAuth();
+  const { username, rename, forget } = useAuth();
+  const draftKey = `profile-${username}`;         // draft disimpan per akun, mis. "profile-nadia"
   const navigate = useNavigate();
   const [form, setForm] = useState(null);              // #7 isi form identitas
   const [errors, setErrors] = useState({});            // #7 error per field dari server (422/409)
@@ -37,7 +38,7 @@ export default function Editor() {
     (async () => {
       try {
         const [me, bl] = await Promise.all([api('/me'), api('/me/blocks')]);
-        const draft = await idbGet('drafts', 'profile');
+        const draft = await idbGet('drafts', draftKey);
         if (batal) return;
         setBlocks(bl.data);
         setForm(draft ? { ...me.data, ...draft.data } : me.data);
@@ -76,7 +77,7 @@ export default function Editor() {
     setForm(next);                                       // Preview ikut berubah otomatis (#13)
     clearTimeout(draftTimer.current);
     draftTimer.current = setTimeout(async () => {
-      await idbPut('drafts', { key: 'profile', data: next, savedAt: Date.now() });
+      await idbPut('drafts', { key: draftKey, data: next, savedAt: Date.now() });
       const jam = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
       setDraftStatus(`Draft tersimpan di perangkat · ${jam}`);
     }, 400);
@@ -94,7 +95,7 @@ export default function Editor() {
       setErrors({});
       rename(res.data.username);
       clearTimeout(draftTimer.current);
-      await idbDelete('drafts', 'profile');
+      await idbDelete('drafts', draftKey);
       setDraftStatus('');
       setMsg({ type: 'success', text: 'Profil tersimpan dan sudah tampil di halaman publik.' });
     } catch (err) {
