@@ -8,17 +8,100 @@ ProfilKu adalah aplikasi halaman profil (link-in-bio) untuk membantu pengguna me
 | Rafifah Nabil Rahmadian | 5025251103 |
 
 ## Teknologi
-- Frontend: React (Vite), React Router, Bootstrap
+- Frontend: React (Vite), React Router, Bootstrap 5.3, Lucide (ikon), react-easy-crop
 - Backend: PHP 8 (REST API)
 - Database: MySQL
+- Autentikasi: Token Bearer
 - Lokal: XAMPP · Hosting: InfinityFree (HTTPS)
 
 ## Struktur Folder
 ```
-backend/    API PHP, config.php, uploads/
-frontend/   aplikasi React
-db/         001_schema.sql, 002_seed.sql
-docs/       sketsa alur data, ERD, screenshot bukti
+FP_5025251072_5025251103_ProfilKu/
+├── backend/
+│   ├── api/
+│   │   ├── .htaccess
+│   │   ├── auth.php
+│   │   ├── blocks.php
+│   │   ├── index.php
+│   │   ├── lib.php
+│   │   ├── me.php
+│   │   ├── media.php
+│   │   ├── profiles.php
+│   │   └── visits.php
+│   ├── uploads/
+│   │   └── .htaccess
+│   ├── .htaccess
+│   └── config.php
+├── db/
+│   ├── 001_schema.sql
+│   ├── 002_seed.sql
+│   ├── 003_dokumen_pendukung.sql
+│   └── 004_ukuran_dokumen.sql
+├── docs/
+│   ├── images/
+│   │   ├── 404.png
+│   │   ├── daftar.png
+│   │   ├── editor.png
+│   │   ├── jelajahi.png
+│   │   ├── login.png
+│   │   ├── publik.png
+│   │   └── tersimpan.png
+│   ├── 01_requirements.md
+│   ├── 02_usecases.md
+│   ├── 03_design.md 
+│   └── 04_testing.md
+├── frontend/
+│   ├── public/
+│   │   ├── .htaccess
+│   │   ├── favicon.svg
+│   │   ├── icon-192.png
+│   │   ├── icon-512.png
+│   │   ├── manifest.webmanifest
+│   │   └── sw.js
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── editor/
+│   │   │   │   ├── BlockDialog.jsx
+│   │   │   │   ├── BlockList.jsx
+│   │   │   │   ├── CameraDialog.jsx
+│   │   │   │   ├── ConfirmDialog.jsx
+│   │   │   │   ├── PhotoDialog.jsx
+│   │   │   │   ├── Preview.jsx
+│   │   │   │   ├── ProfileForm.jsx
+│   │   │   │   └── StatsCard.jsx
+│   │   │   ├── Block.jsx
+│   │   │   ├── Field.jsx
+│   │   │   ├── Navbar.jsx
+│   │   │   ├── NotFound.jsx
+│   │   │   ├── PdfDialog.jsx
+│   │   │   ├── ProfileCard.jsx
+│   │   │   └── RequireLogin.jsx
+│   │   ├── lib/
+│   │   │   ├── AuthContext.jsx
+│   │   │   ├── api.js
+│   │   │   ├── format.js
+│   │   │   ├── idb.js
+│   │   │   ├── image.js
+│   │   │   ├── initials.js
+│   │   │   ├── reminders.js
+│   │   │   └── visits.js
+│   │   ├── pages/
+│   │   │   ├── Editor.jsx
+│   │   │   ├── Jelajahi.jsx
+│   │   │   ├── Login.jsx
+│   │   │   ├── Profil.jsx
+│   │   │   └── Tersimpan.jsx
+│   │   ├── App.jsx
+│   │   ├── main.jsx
+│   │   └── style.css
+│   ├── index.html
+│   ├── package-lock.json
+│   ├── package.json
+│   └── vite.config.js
+├── .env.example
+├── .gitignore
+├── .htaccess
+└── README.md
 ```
 
 ## Kriteria 
@@ -34,7 +117,7 @@ docs/       sketsa alur data, ERD, screenshot bukti
 - [ ] A3 Koleksi Postman, ≥ 10 automated test, cara test
 
 ## URL Production
-(todo, setelah deploy)
+https://profilku.infinityfree.io/ 
 
 ## Video Demo
 (todo)
