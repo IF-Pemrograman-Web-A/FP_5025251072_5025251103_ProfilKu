@@ -120,6 +120,6 @@ FP_5025251072_5025251103_ProfilKu/
 https://profilku.infinityfree.io/ 
 
 ## Video Demo
-(todo)
+https://youtu.be/GnY0z929AtQ
 
 ## Penggunaan AI
