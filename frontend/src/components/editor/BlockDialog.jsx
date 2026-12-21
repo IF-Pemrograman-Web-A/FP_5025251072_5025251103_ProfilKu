@@ -19,6 +19,7 @@ export default function BlockDialog({ block, onSave, onClose }) {
     block ? { ...EMPTY, ...block, event_at: block.event_at?.slice(0, 16) || '' } : EMPTY);
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(null);              // null | 'image' | 'doc' = sedang mengunggah apa
+  const [pdfOpen, setPdfOpen] = useState(false);       // dialog pratinjau PDF terbuka atau tidak
     // Ada error dari server / isian? (error upload file tidak dihitung, karena sudah tampil di bawah kolomnya)
   const adaErrorForm = errors._form || Object.entries(errors).some(([k, v]) => v && k !== 'image_path' && k !== 'doc_path');
 
@@ -86,7 +87,8 @@ export default function BlockDialog({ block, onSave, onClose }) {
   }
 
   return (
-    <dialog ref={ref} className="dialog-v2" onClose={onClose} aria-labelledby="bd-title">
+    <dialog ref={ref} className="dialog-v2" aria-labelledby="bd-title"
+      onClose={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <form className="dialog-form" noValidate onSubmit={submit}>
         <h2 id="bd-title" className="t-h2">{block ? 'Edit blok' : 'Tambah blok'}</h2>
         {adaErrorForm && (

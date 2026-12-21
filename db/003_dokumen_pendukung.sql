@@ -1,0 +1,3 @@
+ALTER TABLE blocks
+  ADD COLUMN doc_path VARCHAR(255) NULL AFTER image_alt,
+  ADD COLUMN doc_name VARCHAR(160) NULL AFTER doc_path;

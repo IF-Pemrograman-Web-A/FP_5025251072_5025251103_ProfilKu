@@ -9,9 +9,9 @@ import PdfDialog from './PdfDialog.jsx';
 const LABEL = { about: 'Tentang', project: 'Proyek', skill: 'Skill', link: 'Tautan', agenda: 'Kegiatan mendatang' };
 
 export default function Block({ block: b, owner, url, onMessage, onLinkClick, preview = false }) {
+  const [pdfOpen, setPdfOpen] = useState(false);       // dialog Pratinjau PDF terbuka?
   const reminderId = `${owner.username}-${b.id}`;
   const [reminded, setReminded] = useState(false);
-  const [pdfOpen, setPdfOpen] = useState(false);       // dialog Pratinjau PDF terbuka?
   const [upcoming] = useState(() => !!b.event_at && new Date(b.event_at).getTime() > Date.now());
 
   useEffect(() => {

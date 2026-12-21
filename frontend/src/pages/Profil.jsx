@@ -1,4 +1,5 @@
 // pages/Profil.jsx - halaman publik /u/:username (#16, #19, #21, #22)
+import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import qrcode from 'qrcode-generator';
 import { Bookmark, BookmarkCheck, ExternalLink, Share2, WifiOff } from 'lucide-react';
