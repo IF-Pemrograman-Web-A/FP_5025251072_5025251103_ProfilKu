@@ -2,9 +2,9 @@
 SET NAMES utf8mb4;
 
 -- 0. Bersihkan akun contoh ini kalau sudah pernah dibuat
-DELETE FROM blocks   WHERE user_id IN (SELECT id FROM users WHERE username IN ('aurel','bima','citra','dimas','eka','fajar','gita','zaki'));
-DELETE FROM profiles WHERE user_id IN (SELECT id FROM users WHERE username IN ('aurel','bima','citra','dimas','eka','fajar','gita','zaki'));
-DELETE FROM users    WHERE username IN ('aurel','bima','citra','dimas','eka','fajar','gita','zaki');
+5  DELETE FROM blocks   WHERE user_id IN (SELECT id FROM users WHERE username IN ('nadia','rizky','salma','aurel','bima','citra','dimas','eka','fajar','gita','zaki'));
+6  DELETE FROM profiles WHERE user_id IN (SELECT id FROM users WHERE username IN ('nadia','rizky','salma','aurel','bima','citra','dimas','eka','fajar','gita','zaki'));
+7  DELETE FROM users    WHERE username IN ('nadia','rizky','salma','aurel','bima','citra','dimas','eka','fajar','gita','zaki');
 
 -- 1. aurel (Grafit): nama panjang, banyak tautan, 2 proyek, agenda, blok draft
 INSERT INTO users (email, username, password_hash) VALUES
